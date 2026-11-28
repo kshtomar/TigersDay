@@ -37,6 +37,7 @@ Good function name obviates docstring
 
 ## Modules
 
+No new modules
 Level of caution varies by module
 Due to blast radius
 How is feedback received?
@@ -53,3 +54,4 @@ Quick jobs locally
 Long jobs on Kaggle
 > training, evaluation
 Prefer CPU to save GPU quota
+50 character limit on job title

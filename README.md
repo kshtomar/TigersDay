@@ -106,14 +106,19 @@ At the end of turn 4, Mysore win
 - Host shares a `TIGER-` room code
 - Moves and luck outcomes are sent so both clients stay in sync
 
-## Project Structure
+## Folder Structure
 
 ```text
-ai/        training, search, arena, models (Python)
-game/      rules (Python)
-public/    web app with JavaScript ports of rules and MCTS
+ai/        AI training and evaluation
+game/      Implementation of Tiger's Day
+public/    Web port of game and AI
+
+lab/       Research logs and findings
+papers/    External literature
+data/      Reusable datasets
+
 api/       FastAPI endpoint for Vercel
-server.py  local server with the Python AI
+server.py  Local endpoint
 ```
 
 ## Running Locally
