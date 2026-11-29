@@ -69,10 +69,12 @@ A run's rating has three independent sources of noise ([evidence](../SEED_NOISE_
 - **Evaluation: SD 11 Elo per 500-pair match** from binomial sampling in match games.
 
 For n seeds rated over k opponents at p pairs each:
-variance = 17²/n + 12.5²/k + 11² × (500/p)/k
+variance = 17²/n + 12.5²/n/k + 11² × 500/n/k/p
 
 Under default protocol that is 289 + 39 + 60 = 388, an SD of about 20 per run.
 Add variance for both runs, such as the control and experiment runs.
+
+Report uncertainty using the noise formula above, unless better measures available.
 
 ## Execution
 
