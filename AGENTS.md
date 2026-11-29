@@ -1,4 +1,12 @@
-## Style
+## Experiments
+
+Preregister hypothesis
+Follow lab protocol MD
+Write MD for findings
+Distinguish human vs agent conclusions
+Logs cleared periodically
+
+## Code Style
 
 Write minimal code
 Abstract when it makes the code cleaner
