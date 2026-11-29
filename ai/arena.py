@@ -7,7 +7,7 @@ from statistics import NormalDist
 import game.engine as Engine
 import game.updater as Updater
 from game.state import GameState
-from game.replay import interpret
+from game.replay import notate
 from ai.constants import DEFAULT_MODEL, DEFAULT_SIMS
 from ai.mcts import MCTS
 from ai.neural import ONNXAlphaTiger
@@ -56,7 +56,7 @@ def play_match(model_mysore, model_british, sims_mysore: int, sims_british: int,
         move_num += 1
 
     winner = Updater.get_state_winner(state)
-    algebraic, _ = interpret(replay)
+    algebraic = notate(replay)
     if log_file:
         log_file.write(str(replay) + "\n")
         log_file.write(algebraic + "\n")

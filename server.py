@@ -14,13 +14,12 @@ from pydantic import BaseModel
 
 from game.engine import *
 from game.updater import *
-from game.replay import notate
+from game.replay import notate, notate_move
 from game.state import GameState
 from game.constants import INDEX_MAP, WHO_TO_MOVE
 from ai.constants import DEFAULT_MODEL, DEFAULT_SIMS
 from ai.mcts import MCTS
 from ai.neural import ONNXAlphaTiger
-from game.replay import interpret  
 
 
 app = FastAPI()
@@ -218,13 +217,13 @@ async def eval_step(req: EvalStepRequest):
     
     top_moves_data = []
     for move, node in best_children[:3]:
-        pv_line = [notate(state, move)]
+        pv_line = [notate_move(state, move)]
         curr_state = get_next_state(state, move)
         curr_node = node
         
         while not curr_state.is_luck and curr_node.children and len(pv_line) < 8:
             best_move, best_child = max(curr_node.children.items(), key=lambda item: item[1].visit_count)
-            pv_line.append(notate(curr_state, best_move))
+            pv_line.append(notate_move(curr_state, best_move))
             
             curr_state = get_next_state(curr_state, best_move)
             curr_node = best_child
@@ -246,7 +245,7 @@ class HistoryRequest(BaseModel):
 @app.post("/api/get-notation")
 async def get_notation(req: HistoryRequest):
     try:
-        algebraic_str, _ = interpret(req.replay_log)
+        algebraic_str = notate(req.replay_log)
         return {"notation": algebraic_str}
     except Exception as e:
         return {"error": str(e)}
