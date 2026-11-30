@@ -50,8 +50,8 @@ def play_match(model_mysore, model_british, sims_mysore: int, sims_british: int,
         replay.extend(luck_history)
 
         # Update BOTH MCTS trees
-        mcts_mysore.update_root(best_move, luck_history)
-        mcts_british.update_root(best_move, luck_history)
+        mcts_mysore.update_root(state)
+        mcts_british.update_root(state)
         
         move_num += 1
 

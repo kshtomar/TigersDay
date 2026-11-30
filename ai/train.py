@@ -132,8 +132,8 @@ def self_play_game(
             move, _ = mcts.find_move(state, simulations // 5, temp, depsilon=0.0)
 
         state = Updater.get_next_state(state, move)
-        state, luck_history = _resolve_luck(state)
-        mcts.update_root(move, luck_history)
+        state, _ = _resolve_luck(state)
+        mcts.update_root(state)
 
         move_num += 1
 

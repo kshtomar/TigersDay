@@ -1,5 +1,5 @@
 import math
-import weakref
+from array import array
 import numpy as np
 import random
 from game.constants import *
@@ -18,58 +18,35 @@ def mask_normalize(logits, mask):
     positive = policy > 0
     return moves[positive], policy[positive].astype(np.float64)
 
+def state_key(state):
+    return state.vector.tobytes(), state.bluck, state.mluck
 
 class Node:
-    def __init__(self, state, parent = None):
+    def __init__(self, state):
         self.state = state
-        self._parent = weakref.ref(parent) if parent is not None else None
-        # joint indexed lists
+        # joint indexed lists, visits count playouts through this node only
         self._priors = None
         self._moves = None
+        self._visits = None
         self._children = []
-        
+
+        # visit count from every parent
         self.visit_count = 0
-        self.value_sum = 0.0
-        self.offset = 0
+        self.eval = 0.0
+        # network value or game result
+        self.utility = 0.0
+        self.luck_offset = 0
         self.is_expanded = False
 
-    @property
-    def eval(self):
-        if self.parent() and self.visit_count == 0:
-            # assume unplayed nodes are as good as parent
-            return self.parent().eval
-        return self.value_sum / self.visit_count
-    
-    def child(self, i):
-        if self._children[i] is None:
-            self._children[i] = Node(Updater.get_next_state(self.state, int(self._moves[i])), self)
-        return self._children[i]
-    
-    def parent(self):
-        # handle weakref nonsense
-        return self._parent() if self._parent is not None else None
-    
     # mask and normalize before this
     def expand_decision(self, moves, priors):
         self._moves = moves
-        self._priors = priors
-        self.is_expanded = len(moves) > 0
+        # array for efficiency
+        self._priors = array('d', priors.tobytes())
+        self._visits = array('l', [0]) * len(moves)
+        self.is_expanded = True
         # lazy child creation, start as None
         self._children = [None] * len(self._moves)
-
-    def expand_luck(self, rng):
-        luck_outcomes = Updater.get_luck_outcomes(self.state)
-        prior = 1.0 / len(luck_outcomes)
-        self._moves = np.arange(len(luck_outcomes), dtype=np.int_)
-        self._priors = np.full(len(luck_outcomes), prior, dtype=np.float64)
-        self._children = [Node(outcome, self) for outcome in luck_outcomes]
-        self.is_expanded = True
-        # offset for unbiased choice in round robin luck sampling
-        self.offset = int(rng.random() * len(self._children))
-        # handle more luck ply
-        for node in self._children:
-            if node.state.is_luck:
-                node.expand_luck(rng)
 
 class MCTS:
     def __init__(self, model, ipuct = 800, dalpha = 0.5, depsilon = 0.25):
@@ -78,10 +55,33 @@ class MCTS:
         self.dalpha = dalpha
         self.depsilon = depsilon
         self.root = None
+        # transposed positions share one node
+        self.table = {}
         self.legal_moves = Engine.get_legal_moves
         self.winner = Updater.get_state_winner
         self.rng = random
         self.np_rng = np.random
+
+    def lookup(self, state):
+        key = state_key(state)
+        node = self.table.get(key)
+        if node is None:
+            node = Node(state)
+            self.table[key] = node
+        return node
+
+    def child(self, node, edge):
+        child = node._children[edge]
+        if child is None:
+            child = self.lookup(Updater.get_next_state(node.state, int(node._moves[edge])))
+            node._children[edge] = child
+        return child
+
+    def expand_luck(self, node):
+        node._children = [self.lookup(outcome) for outcome in Updater.get_luck_outcomes(node.state)]
+        node.is_expanded = True
+        # offset for unbiased choice in round robin luck sampling
+        node.luck_offset = int(self.rng.random() * len(node._children))
 
     def search(self, root_state, simulations, depsilon=None):
 
@@ -92,46 +92,75 @@ class MCTS:
         # only call search on decision nodes
 
         if self.root is None:
-            self.root = Node(root_state.copy())
+            self.root = self.lookup(root_state.copy())
 
         # lazy generate dirichlet root noise
         noise = None
 
         for sim in range(simulations):
             node = self.root
+            path = []
 
-            while node.is_expanded:
+            while node.is_expanded or node.state.is_luck:
                 # luck is slippery
                 if node.state.is_luck:
-                    node = node._children[(node.offset + node.visit_count) % len(node._children)]
+                    # handle more luck ply
+                    if not node.is_expanded:
+                        self.expand_luck(node)
+                    edge = self.least_visited(node)
                 else:
                     # generate noise on simulation 1
                     if node is self.root and noise is None and depsilon > 0:
                         noise = self.np_rng.dirichlet([self.dalpha] * len(self.root._moves))
-                    node = self.select_child(node, noise if node is self.root else None, depsilon=depsilon)
-                    # expand luck when first reached
-                    if node.state.is_luck and not node.is_expanded:
-                        node.expand_luck(self.rng)
+                    edge = self.select_child(node, noise if node is self.root else None, depsilon=depsilon)
+                path.append((node, edge))
+                node = self.child(node, edge)
 
             reward = self.winner(node.state)
             if reward != 0:
-                self.backpropagate(node, reward)
                 # skip expansion if this is a win
-                continue
+                node.visit_count += 1
+                node.eval = reward
+            else:
+                value, raw_logits = self.model.predict(node.state)
+                legal_mask = self.legal_moves(node.state)
+                moves, priors = mask_normalize(raw_logits, legal_mask)
+                node.expand_decision(moves, priors)
+                node.visit_count = 1
+                node.utility = value
+                node.eval = value
+            self.backtrack(path)
 
-            value, raw_logits = self.model.predict(node.state)
-            legal_mask = self.legal_moves(node.state)
-            moves, priors = mask_normalize(raw_logits, legal_mask)
-            node.expand_decision(moves, priors)
-            self.backpropagate(node, value)
-        
         return self.root
 
-    def backpropagate(self, node, value):
-        while node is not None:
+    def least_visited(self, node):
+        # default to luck offset
+        best = node.luck_offset
+        for t in range(1, len(node._children)):
+            i = (node.luck_offset + t) % len(node._children)
+            if node._children[i].visit_count < node._children[best].visit_count:
+                best = i
+        return best
+
+    def backtrack(self, path):
+        # recompute so transposed values flow along path
+        for node, edge in reversed(path):
             node.visit_count += 1
-            node.value_sum += value
-            node = node.parent()
+            total, count = 0.0, 0
+            if node.state.is_luck:
+                # outcomes are equally likely
+                for child in node._children:
+                    if child.visit_count:
+                        total += child.eval
+                        count += 1
+                node.eval = total / count
+            else:
+                node._visits[edge] += 1
+                total = node.utility
+                for j in range(len(node._children)):
+                    if node._visits[j]:
+                        total += node._visits[j] * node._children[j].eval
+                node.eval = total / node.visit_count
 
     def select_child(self, node, noise=None, depsilon=None):
         weight = self.depsilon if depsilon is None else depsilon
@@ -140,11 +169,12 @@ class MCTS:
         puct = 1.25 + math.log((node.visit_count + self.ipuct) / self.ipuct)
         visits_sqrt = math.sqrt(node.visit_count)
         mysore = node.state.to_move == 1
-        parent_eval = node.value_sum / node.visit_count
+        parent_eval = node.eval
         for i in range(len(node._children)):
             child = node._children[i]
-            visits = child.visit_count if child is not None else 0
-            value = child.value_sum / visits if visits else parent_eval
+            visits = node._visits[i]
+            # assume unplayed nodes are as good as parent
+            value = child.eval if child is not None and child.visit_count else parent_eval
             # flip evaluation for mysore
             exploitation = -value if mysore else value
             prior = node._priors[i]
@@ -155,31 +185,28 @@ class MCTS:
             score = exploitation + exploration
             if score > best_score:
                 best_score, best = score, i
-        return node.child(best)
+        return best
 
     # retain subtree if mcts already has it
-    def update_root(self, action, luck_trajectory):
-        if self.root is None:
-            return
-
-        slot = np.flatnonzero(np.asarray(self.root._moves) == action)
-        new_root = self.root._children[slot[0]] if len(slot) else None
-        # luck outcomes are numbered by slot, and luck children are created eagerly
-        for idx in luck_trajectory:
-            if new_root is None:
-                break
-            new_root = new_root._children[idx]
-
-        self.root = new_root
-        if new_root is not None:
-            new_root._parent = None
+    def update_root(self, state):
+        self.root = self.table.get(state_key(state))
+        # walk tree to build clean table
+        self.table = {}
+        stack = [self.root] if self.root is not None else []
+        while stack:
+            node = stack.pop()
+            key = state_key(node.state)
+            if key not in self.table:
+                self.table[key] = node
+                for child in node._children:
+                    if child is not None:
+                        stack.append(child)
 
     def find_move(self, state, simulations, temperature=0.0, *, depsilon=None):
         root = self.search(state, simulations, depsilon=depsilon)
         counts = np.zeros(MOVE_VECTOR_LENGTH, dtype=np.float32)
-        for i, child in enumerate(root._children):
-            if child is not None:
-                counts[root._moves[i]] = child.visit_count
+        for i in range(len(root._moves)):
+            counts[root._moves[i]] = root._visits[i]
 
         # fallback if no visits
         if counts.sum() == 0:
