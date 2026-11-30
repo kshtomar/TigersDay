@@ -248,7 +248,7 @@ Leaky ReLU was suggested as a remedy, but we chose SiLU instead. Its gradient is
 
 The same period included small-scale tests of residual and graph networks. They did not find an improvement, but the experiments were small enough that we still want to try those architectures at a larger scale. We also found CPU inference faster than MPS locally, which we attribute to the network being extremely small.
 
-Our interpretation is that the network is not yet saturated and that, at our compute budget, more data may be more useful than a larger network. We plan to continue with it until increasing the data and curriculum produces diminishing returns. The [model manifest](ai/models/manifest.json) records version 8 at an estimated 1,000 Elo and version 20 at 1,800 Elo. It also records 10,000 games per main curriculum stage for version 19 beta and 20,000 for version 20 beta; other training settings changed as well, so this is not an isolated test of data volume.
+Our interpretation is that the network is not yet saturated and that, at our compute budget, more data may be more useful than a larger network. We plan to continue with it until increasing the data and curriculum produces diminishing returns. The [model manifest](ai/models/manifest.json) records version 8 at an estimated 1,050 Elo and version 20 at 1,750 Elo. It also records 10,000 games per main curriculum stage for version 19 beta and 20,000 for version 20 beta; other training settings changed as well, so this is not an isolated test of data volume.
 
 ### Why search alone seemed insufficient
 
@@ -352,7 +352,7 @@ Validation loss is not the same as playing strength. In self-play, it is affecte
 
 We used that recipe on 20,000 v16-versus-v17 games to train v18. In 200-game evaluations it scored 119–81 against v17 and 111–89 against v16. The first result favored v18; the interval for the second included no difference. These comparisons assess the resulting student, not the schedule in isolation.
 
-The same experiments compared a deeper plain MLP and two residual architectures with the existing three-layer student. Residual students fit the policy targets better, but none established better play in 200-game comparisons. Swapping policy and value heads between the baseline and one residual student did not identify a clear source for the residual student's observed deficit. We also tried targets consisting entirely of the teacher's evaluation: they fit the teacher values more closely, but did not improve play over the outcome blend. Local training was limited by random disk reads; keeping the dataset on a Kaggle GPU reduced an epoch from roughly 120 seconds on local CPU to 5.8 seconds, while reproducing the local losses.
+The same experiments compared a deeper plain MLP and two residual architectures with the existing three-layer student. Residual students fit the policy targets better, but none established better play in testing. Swapping policy and value heads between the baseline and one residual student did not identify a clear source for the residual student's observed deficit. We also tried targets consisting entirely of the teacher's evaluation: they fit the teacher values more closely, but did not improve play over the outcome blend. Local training was limited by random disk reads; keeping the dataset on a Kaggle GPU reduced an epoch from roughly 120 seconds on local CPU to 5.8 seconds, while reproducing the local losses.
 
 ### Constant units and AdamW
 
@@ -411,3 +411,11 @@ Replay-window size is another choice we want to put on firmer empirical ground. 
 In [endgame-only self-play experiments](ENDGAME_EXPERIMENTS.md), a 50/50 blend of outcome and search value scored 503–497 against outcome-only training, while a pure search-value target scored 471–529. This did not show a benefit from blending in that short-horizon setup; it differs from the later full-game distillation comparison where blending helped. Increasing outcome-only training from 1,000 to 5,000 games produced a large gain, and 10,000 beat 5,000 more modestly. An endgame-only model trained on 10,000 games scored 462–538 against v15 when evaluated from those endgame positions. These were specific endgame tests and do not establish the best target or budget for the whole curriculum.
 
 The [width-transfer experiments](MUP_RESULTS.md) tested whether maximal update parametrization (muP) could transfer a learning rate across network widths. On fixed distillation data, the best tested peak rate under muP was the same at widths 64, 128, and 256. A 512-wide muP student fit the targets better than v20 but scored 495–505 against it, an estimated −3 Elo with a 95% interval of −22 to +15. We kept width 256: the experiment did not establish a playing-strength benefit from doubling width on this dataset. Depth scaling and the wider network's performance with more data remain open.
+
+### Research intuitions
+
+Several intuitions from this work guide how we approach research:
+
+- **Give scaling laws a mathematical basis.** Do not pluck exponents out of thin air; understand why the relationship should take the form being tested.
+- **Use fewer hyperparameters.** Prefer a simpler design when it does the job. For example, we chose a learning-rate schedule that decays straight to zero, without separate choices for warm-up, a stable period, or when to begin decaying.
+- **Try the stupid thing first.** Start with the obvious, simple approach and see what happens.

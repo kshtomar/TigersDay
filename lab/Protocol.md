@@ -5,6 +5,7 @@ Agents should not edit without authorization.
 ## Preregister
 
 Before each run, mark down clearly the single idea being tested.
+Record the date on which experiment was run.
 Ask the human researcher for classification and tag.
 
 Diagnostic - experiment is informational, never promote or tag

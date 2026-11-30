@@ -45,7 +45,7 @@ Good function name obviates docstring
 
 ## Modules
 
-No new modules
+No new top level folders
 Level of caution varies by module
 Due to blast radius
 How is feedback received?
