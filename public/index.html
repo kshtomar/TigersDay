@@ -60,7 +60,7 @@
             <p class="row"><input type="text" id="join-room-input" placeholder="TIGER-ROOM" spellcheck="false"><button class="btn" onclick="handleJoinGameClick()">Join</button></p>
         </div>
         <hr>
-        <label class="check"><input type="checkbox" id="eval-toggle-checkbox" onchange="handleEvalToggle(this.checked)">Show who is ahead</label>
+        <label class="check"><input type="checkbox" id="eval-toggle-checkbox" checked onchange="handleEvalToggle(this.checked)">Show who is ahead</label>
         <small>Hints from the bot on suggested moves.</small>
         <label>Bot thinking time <span id="mcts-sims-label">400 sims</span>
             <input type="range" id="mcts-sims-slider" min="0" max="100" value="0" step="1" oninput="handleSimsSliderInput(this.value)">
@@ -77,12 +77,19 @@
 <!-- 1. PERSISTENT, LOW-PROFILE TURN HEADER -->
 <dialog id="learn-dialog" class="learn-dialog" aria-labelledby="learn-title" oncancel="event.preventDefault(); finishTutorial()">
     <header class="learn-header">
-        <span class="learn-eyebrow">FIELD GUIDE <span id="learn-progress"></span></span>
-        <nav aria-label="Tutorial navigation"><button class="learn-skip" onclick="finishTutorial()">Skip</button><button id="learn-back" class="learn-back" onclick="stepTutorial(-1)">Back</button><button id="learn-next" class="learn-next" onclick="stepTutorial(1)" autofocus>Next</button></nav>
+        <div>
+            <span id="setup-eyebrow" class="learn-eyebrow">THE TIGER’S DAY</span>
+            <span id="learn-eyebrow" class="learn-eyebrow hidden">FIELD GUIDE <span id="learn-progress"></span></span>
+        </div>
+        <nav id="setup-nav" aria-label="Play options">
+            <button id="setup-tutorial" class="learn-back" onclick="openTutorial()">Tutorial</button>
+            <button class="learn-next" onclick="beginFirstWar()">Begin</button>
+        </nav>
+        <nav id="learn-nav" class="hidden" aria-label="Tutorial navigation"><button class="learn-skip" onclick="finishTutorial()">Skip</button><button id="learn-back" class="learn-back" onclick="stepTutorial(-1)">Back</button><button id="learn-next" class="learn-next" onclick="stepTutorial(1)">Next</button></nav>
     </header>
     <div id="learn-body" class="learn-body" aria-live="polite" aria-atomic="true">
         <h2 id="learn-title"></h2>
-        <section data-lesson="Armies & forts">
+        <section data-lesson="Armies & forts" hidden>
             <p class="learn-lead">4 turn game — each turn is 1 of the 4 Anglo-Mysore Wars</p>
             <div class="learn-columns">
                 <div><span class="learn-piece army" aria-hidden="true"></span><h3>British armies</h3><p>Move once per war<br>Army in all 5 keys — British win</p></div>
@@ -144,7 +151,7 @@
             </div>
             <div data-demo="mysore" class="watch-player" aria-live="off"></div>
         </section>
-        <section data-lesson="AlphaTiger & play options" hidden>
+        <section id="learn-setup" data-title="AlphaTiger & play options">
             <div class="learn-layout">
                 <div class="learn-rules">
                     <p class="learn-lead">Meet AlphaTiger, our bot. It combines a trained neural network with a search through possible moves to decide what to play, right in your browser.</p>
@@ -304,7 +311,7 @@
 
 <!-- Frontend Client & UI Controller -->
 <script src="model-info.js"></script>
-<script src="script.js?v=20261125-45"></script>
+<script src="script.js?v=20261201-1"></script>
 
 </body>
 </html>

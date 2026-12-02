@@ -122,7 +122,7 @@ let lastWinner = 0;
 let warTimer = null;
 let aiTimer = null;
 let tutorialOpen = true;
-let firstTutorial = true;
+let firstWarPending = true;
 let tutorialStep = 0;
 let demoTimer = null;
 let currentMoves = [];                 // Array of { idx, type, desc }
@@ -1270,12 +1270,21 @@ function isTurnBlockedForLocalPlayer() {
 function renderTutorial() {
   clearTimeout(demoTimer);
   const lessons = document.querySelectorAll('[data-lesson]');
+  const setup = document.getElementById('learn-setup');
+  const showSetup = tutorialStep === null;
+  setup.hidden = !showSetup;
+  document.getElementById('setup-eyebrow').classList.toggle('hidden', !showSetup);
+  document.getElementById('learn-eyebrow').classList.toggle('hidden', showSetup);
+  document.getElementById('setup-nav').classList.toggle('hidden', !showSetup);
+  document.getElementById('learn-nav').classList.toggle('hidden', showSetup);
   lessons.forEach((lesson, i) => { lesson.hidden = i !== tutorialStep; });
-  document.getElementById('learn-title').textContent = lessons[tutorialStep].dataset.lesson;
+  document.getElementById('learn-title').textContent = showSetup ? setup.dataset.title : lessons[tutorialStep].dataset.lesson;
+  document.getElementById('learn-body').scrollTop = 0;
+  if (showSetup) return;
+
   document.getElementById('learn-progress').textContent = `${tutorialStep + 1} / ${lessons.length}`;
   document.getElementById('learn-back').disabled = tutorialStep === 0;
-  document.getElementById('learn-next').textContent = tutorialStep === lessons.length - 1 ? 'Begin First War' : 'Next';
-  document.getElementById('learn-body').scrollTop = 0;
+  document.getElementById('learn-next').textContent = tutorialStep === lessons.length - 1 ? 'Done' : 'Next';
   const demo = lessons[tutorialStep].querySelector('[data-demo]');
   if (demo) playTutorialDemo(demo.dataset.demo, 0);
 }
@@ -1290,29 +1299,39 @@ function stepTutorial(delta) {
   renderTutorial();
 }
 
-function openTutorial() {
+function openTutorial(step = 0) {
   tutorialOpen = true;
-  tutorialStep = 0;
+  tutorialStep = step;
   clearTimeout(aiTimer);
   closeSettings();
-  // Share the live settings controls so choices persist when the tutorial closes.
-  document.getElementById('learn-play-options').appendChild(document.getElementById('play-options'));
-  document.getElementById('learn-dialog').showModal();
   renderTutorial();
+  document.getElementById('learn-dialog').showModal();
+  document.getElementById(step === null ? 'game-mode-select' : 'learn-next').focus();
 }
 
 function finishTutorial() {
-  if (!tutorialOpen) return;
+  if (tutorialStep === null) return;
+  if (firstWarPending) {
+    tutorialStep = null;
+    renderTutorial();
+    document.getElementById('setup-tutorial').focus();
+    return;
+  }
+  closeTutorial();
+  scheduleAiMove();
+}
+
+function beginFirstWar() {
+  firstWarPending = false;
+  document.getElementById('settings').prepend(document.getElementById('play-options'));
+  closeTutorial();
+  showWarTransition(lastUiState.turn);
+}
+
+function closeTutorial() {
   tutorialOpen = false;
   clearTimeout(demoTimer);
-  document.getElementById('settings').prepend(document.getElementById('play-options'));
   document.getElementById('learn-dialog').close();
-  if (firstTutorial) {
-    firstTutorial = false;
-    showWarTransition(lastUiState.turn);
-  } else {
-    scheduleAiMove();
-  }
 }
 
 function tutorialScenario(side, index) {
@@ -1502,7 +1521,9 @@ function initTutorial() {
     const choices = side === 'battle' ? ['British win / Mysore lose', 'Mysore win / British lose'] : side === 'uses' ? ['Card text', 'Draw', 'Strength'] : side === 'move' ? ['Move an army', 'Start battle'] : (side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA).map(card => card.name);
     host.innerHTML = `<div class="watch-choices">${choices.map((name, i) => `<button data-choice aria-pressed="false" onclick="playTutorialDemo('${side}', ${i})">${name}</button>`).join('')}</div><div class="watch-frame"></div><span class="watch-pointer" aria-hidden="true">➤</span><div class="watch-toolbar"><span class="watch-caption"></span><button class="watch-pause">Pause</button><button class="watch-replay">Replay</button></div>`;
   }
-  openTutorial();
+  // Share the live settings controls so choices persist when the tutorial closes.
+  document.getElementById('learn-play-options').appendChild(document.getElementById('play-options'));
+  openTutorial(null);
 }
 
 function hideWarTransition() {
