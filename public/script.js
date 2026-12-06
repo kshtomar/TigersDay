@@ -1426,7 +1426,7 @@ function tutorialHand(data, side) {
   hand.className = 'watch-opponent';
   const label = document.createElement('span');
   label.className = 'watch-hand-label';
-  label.textContent = `${side === 'british' ? 'British' : 'Mysore'} hand · discard is random`;
+  label.textContent = `${side === 'british' ? 'British' : 'Mysore'} hand`;
   hand.appendChild(label);
   const cards = side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA;
   cards.forEach((card, i) => hand.appendChild(tutorialCard(card, side, !data[`${side}_cards`][i])));
@@ -1443,8 +1443,8 @@ function playTutorialDemo(side, index) {
   const names = move.desc.includes(' -> ') ? move.desc.split(' -> ') : ['Goa', mode === 'strength' ? 'Darwar' : move.desc === 'Bombay' ? 'Bombay' : 'Darwar'];
   if (mode === 'battle' && index === 1) names.push('Chitaldoorg');
   const twoStep = move.desc.includes(' -> ');
-  const steps = mode === 'battle' ? [`Strength: British 1 · Mysore ${index}`, 'Click Pass — resolve battle', index === 0 ? 'British win — fort removed, army moves in. Mysore discard randomly.' : 'Mysore win the tie — fort holds, army stays. British discard randomly.']
-    : mode === 'move' ? ['Select a Fresh army', index === 1 ? 'Click the adjacent fort' : 'Click a glowing destination', index === 1 ? 'Battle starts — army stays at Goa. Mysore may play a card.' : 'Army becomes Tired']
+  const steps = mode === 'battle' ? [`Strength: British 1, Mysore ${index}`, 'Click Pass to resolve battle', index === 0 ? 'British win, fort removed, army moves in, Mysore discard randomly' : 'Mysore win the tie, fort holds, army stays, British discard randomly']
+    : mode === 'move' ? ['Select a Fresh army', index === 1 ? 'Click the adjacent fort' : 'Click a glowing destination', index === 1 ? 'Battle starts, army stays at Goa, Mysore may play a card' : 'Army becomes Tired']
     : mode === 'draw' ? ['Click the available card', 'Click a used card of lower number', 'Pick up the used card']
     : mode === 'strength' ? ['Battle unresolved', 'Click the number seal', `Add ${card.strength} Strength`]
     : card.name === 'Cavalry Raid' ? ['Click Cavalry Raid', 'British discard randomly']
@@ -1491,7 +1491,7 @@ function playTutorialDemo(side, index) {
       }
       if (mode !== 'move') cardEl.classList.add('targeting-active');
     }
-    host.querySelector('.watch-caption').textContent = `${step + 1} / ${steps.length} · ${steps[step]}`;
+    host.querySelector('.watch-caption').textContent = steps[step];
     pointer.hidden = done;
     if (!done) {
       const rect = target.getBoundingClientRect();
@@ -1513,7 +1513,7 @@ function initTutorial() {
   for (const crop of document.querySelectorAll('[data-location]')) {
     const board = tutorialBoard(state, [crop.dataset.location]);
     board.setAttribute('role', 'img');
-    board.setAttribute('aria-label', `${crop.textContent} — ${crop.dataset.location}`);
+    board.setAttribute('aria-label', `${crop.dataset.location}. ${crop.textContent}`);
     crop.prepend(board);
   }
   for (const host of document.querySelectorAll('[data-demo]')) {
