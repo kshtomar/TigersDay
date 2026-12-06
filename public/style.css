@@ -355,20 +355,16 @@ body {
 .learn-body p { line-height: 1.4; margin-top: 12px; }
 .learn-body .learn-lead { color: var(--text-muted); margin: 0 0 14px; font-size: 1rem; }
 .learn-body .learn-note { color: var(--text-muted); font-size: 0.9rem; }
-.learn-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0; }
-.learn-columns > div { padding: 18px; border: 1px solid var(--chrome-hover); }
-.learn-columns p { margin: 0; }
-.learn-piece { display: block; width: 24px; height: 24px; margin: 16px 0 18px 4px; }
+/* Mysore and British side by side, so each answer sits under its side */
+.learn-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.learn-columns p { display: flex; align-items: center; gap: 16px; margin: 0; }
+.learn-piece { flex: none; width: 24px; height: 24px; margin-left: 4px; }
 .learn-piece.army { background: var(--british-red); }
 .learn-piece.fort { background: var(--mysore-green); transform: rotate(45deg); }
 /* Board pieces drawn as on the map, each named by its state */
 .learn-legend { display: flex; gap: 24px; }
 .learn-legend span { display: flex; align-items: center; gap: 8px; }
 .learn-legend svg { width: 24px; height: 24px; }
-.learn-locations { display: flex; gap: 12px; margin-top: 14px; }
-.learn-location { flex: 0 1 180px; }
-.learn-location .watch-board { height: 100px; }
-.learn-location figcaption { padding-top: 6px; color: var(--parchment); font-size: 0.85rem; }
 .learn-sequence { list-style: none; counter-reset: lesson; }
 .learn-sequence li { counter-increment: lesson; display: grid; grid-template-columns: 22px 1fr; gap: 3px 8px; padding: 10px 0; border-bottom: 1px solid var(--chrome-hover); line-height: 1.35; }
 .learn-sequence li span { grid-column: 2; }
@@ -431,7 +427,6 @@ ul.learn-sequence li span { grid-column: 1; }
     .learn-header .learn-eyebrow { font-size: 0.8rem; }
     .learn-header nav { gap: 4px; }
     .learn-columns { gap: 16px; }
-    .learn-columns > div { padding: 12px; }
     .learn-sequence li { grid-template-columns: 24px 1fr; gap: 6px 10px; }
     .learn-sequence li span { grid-column: 2; }
 }

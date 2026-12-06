@@ -1507,15 +1507,6 @@ function playTutorialDemo(side, index) {
 function initTutorial() {
   const released = new Date(`${ALPHATIGER.released}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
   document.getElementById('learn-model-info').textContent = `AlphaTiger ${ALPHATIGER.version} · Browser release: ${released} · Estimated Elo: ${ALPHATIGER.estimated_elo.toLocaleString('en-US')}`;
-  const state = new GameState();
-  state.default_setup();
-  for (let i = 0; i < TDConstants.NODES; i++) state.set_node_empty(i);
-  for (const crop of document.querySelectorAll('[data-location]')) {
-    const board = tutorialBoard(state, [crop.dataset.location]);
-    board.setAttribute('role', 'img');
-    board.setAttribute('aria-label', `${crop.dataset.location}. ${crop.textContent}`);
-    crop.prepend(board);
-  }
   for (const host of document.querySelectorAll('[data-demo]')) {
     const side = host.dataset.demo;
     const choices = side === 'battle' ? ['British win / Mysore lose', 'Mysore win / British lose'] : side === 'uses' ? ['Card text', 'Draw', 'Strength'] : side === 'move' ? ['Move an army', 'Start battle'] : (side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA).map(card => card.name);

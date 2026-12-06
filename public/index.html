@@ -7,7 +7,7 @@
     
 
 
-    <link rel="stylesheet" href="style.css?v=20261205-4">
+    <link rel="stylesheet" href="style.css?v=20261205-5">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
 </head>
 
@@ -89,17 +89,20 @@
     </header>
     <div id="learn-body" class="learn-body" aria-live="polite" aria-atomic="true">
         <h2 id="learn-title"></h2>
-        <section data-lesson="Armies & forts" hidden>
+        <section data-lesson="The Tiger’s Day" hidden>
             <p class="learn-lead">4 turn game, each turn is 1 of the 4 Anglo-Mysore Wars</p>
+            <h3>Who you are</h3>
             <div class="learn-columns">
-                <div><h3>British armies</h3><span class="learn-piece army" aria-hidden="true"></span><p>Move once per war<br>If an army in all 5 keys, British win</p></div>
-                <div><h3>Mysore forts</h3><span class="learn-piece fort" aria-hidden="true"></span><p>Normally stationary<br>At the end of turn 4, Mysore win</p></div>
+                <p><span class="learn-piece fort" aria-hidden="true"></span><span>Tipu Sultan<br>Sultanate of Mysore</span></p>
+                <p><span class="learn-piece army" aria-hidden="true"></span><span>Cornwallis<br>East India Company</span></p>
             </div>
-            <p>Only a single army or fort per space<br>Cannot deploy armies or forts on occupied space<br>Move to adjacent unless specified<br>Fort can never move into army</p>
-            <div class="learn-locations">
-                <figure class="learn-location" data-location="Goa"><figcaption>Coast touches the ocean</figcaption></figure>
-                <figure class="learn-location" data-location="Hyderabad"><figcaption>Key is a square victory space</figcaption></figure>
+            <h3>How you win</h3>
+            <div class="learn-columns">
+                <p>Survive to the end of turn 4</p>
+                <p>An army in all 5 keys</p>
             </div>
+            <h3>Why it’s fun</h3>
+            <p>Simple yet complex<br>Abstract yet thematic<br>Asymmetric yet balanced<br>Skillful yet forgiving</p>
         </section>
         <section data-lesson="Turn sequence" class="learn-layout" hidden>
             <div class="learn-rules">
@@ -111,6 +114,7 @@
                     <li><strong>British card</strong><span>May play a card</span></li>
                     <li><strong>Battles</strong><span>Resolved if any</span></li>
                 </ol>
+                <p>Only a single army or fort per space<br>Move to adjacent unless specified<br>Fort can never move into army</p>
                 <p class="learn-note">Click a Fresh army, then a glowing destination<br>Rest to Tire without moving<br>Pass to play no card</p>
             </div>
             <div data-demo="move" class="watch-player" aria-live="off"></div>
@@ -122,7 +126,7 @@
                     <li><strong>Draw</strong><span>Pick up a used card of lower number</span></li>
                     <li><strong>Strength</strong><span>Add number to unresolved battle</span></li>
                 </ul>
-                <p>Each use exhausts the card<br>Keep all cards face up</p>
+                <p>Each use exhausts the card<br>Keep all cards face up<br>Cannot deploy armies or forts on occupied space</p>
                 <p class="learn-note">Discard means randomly throw a card away<br>To draw, select an available card, then a highlighted used card<br>To add Strength, click the number seal<br>Escape clears selection</p>
             </div>
             <div data-demo="uses" class="watch-player" aria-live="off"></div>
@@ -311,7 +315,7 @@
 
 <!-- Frontend Client & UI Controller -->
 <script src="model-info.js"></script>
-<script src="script.js?v=20261205-2"></script>
+<script src="script.js?v=20261205-3"></script>
 
 </body>
 </html>
