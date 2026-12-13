@@ -188,32 +188,44 @@ class GameState:
                 save += "0"
         return save
 
-    def read_str(self, bit_str):
-        """ This function is utilized by the frontend and requires certain checks """
+    @classmethod
+    def read_str(cls, bit_str: str):
+        assert len(bit_str) == GAME_VECTOR_LENGTH, f"Expected {GAME_VECTOR_LENGTH} bits."
+        assert all(bit in "01" for bit in bit_str), "Use only 0 and 1."
 
-        if len(bit_str) != GAME_VECTOR_LENGTH:
-            raise ValueError(f"Invalid input length! Expected {GAME_VECTOR_LENGTH} bits. ")
-        new_state = self.copy() # creates a copy of itself just in case there is an error
-        try:
-            new_state.vector = np.array([bool(int(b)) for b in bit_str], dtype=bool)
-        except ValueError:
-            raise ValueError("Invalid input! Please provide a string consisting purely of 1s and 0s.")
-        try:
-            for i in range(12, 136):
-                if all(new_state.vector[i : i+3]):
-                    t_idx = (i - 12) // 3
-                    name = INDEX_MAP[t_idx] if t_idx in INDEX_MAP else f"Bit {i}"
-                    raise ValueError(f"Invalid Binary: Triple consecutive 1s detected starting at {name}")
-        except ValueError:
-            raise ValueError(f"Invalid Binary: Triple consecutive 1s detected starting at {name}")
+        vector = np.array([bit == "1" for bit in bit_str], dtype=bool)
 
-        new_state._attacker = int(np.argmax(new_state.vector[new_state.IDX_ATTACKER])) if new_state.vector[new_state.IDX_ATTACKER].any() else NO_UNIT
-        new_state._defender = int(np.argmax(new_state.vector[new_state.IDX_DEFENDER])) if new_state.vector[new_state.IDX_DEFENDER].any() else NO_UNIT
-        new_state._card_strength = int(np.argmax(new_state.vector[new_state.IDX_COMBAT_STRENGTH]))
-        new_state._to_move = int(np.argmax(new_state.vector[new_state.IDX_WHO_TO_MOVE]))
-        new_state._turn = int(np.argmax(new_state.vector[new_state.IDX_TURN])) + 1
+        def onehot(field, name, optional=False):
+            indices = np.flatnonzero(vector[field])
+            if optional and indices.size == 0:
+                return NO_UNIT
+            assert indices.size == 1, f"{name} must have exactly one selected value."
+            return int(indices[0])
 
-        return new_state
+        units = vector[cls.IDX_NODES_OFFSET:cls.IDX_TURN_OFFSET].reshape(NODES, 3)
+        assert (units.sum(axis=1) <= 1).all(), "Each node can hold at most one unit."
+
+        state = cls()
+        state.vector = vector
+        state._turn = onehot(cls.IDX_TURN, "Turn") + 1
+        state._to_move = onehot(cls.IDX_WHO_TO_MOVE, "Phase")
+        state._card_strength = onehot(cls.IDX_COMBAT_STRENGTH, "Combat strength")
+        state._attacker = onehot(cls.IDX_ATTACKER, "Attacker", optional=True)
+        state._defender = onehot(cls.IDX_DEFENDER, "Defender", optional=True)
+
+        attacker, defender = state.attacker, state.defender
+        assert state.is_battle == (defender != NO_UNIT), "A battle requires both endpoints."
+
+        if state.is_battle:
+            assert state.to_move != WHO_TO_MOVE_TO_IDX["British Move"], "A battle cannot be pending during British movement."
+            assert state.tired_armies[attacker], "The attacker must be a tired army."
+            assert state.forts[defender], "The defender must be a fort."
+            assert ADJACENCY_MATRIX[attacker, defender], "The attacker must be adjacent to the fort."
+
+        if state.card_strength:
+            assert state.is_battle and state.to_move == WHO_TO_MOVE_TO_IDX["British Card"], "Combat strength requires a battle in the British card phase."
+
+        return state
 
 def main():
     default = GameState()
@@ -227,4 +239,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

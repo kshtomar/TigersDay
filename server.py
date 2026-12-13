@@ -9,6 +9,7 @@ except ImportError:
     torch = None
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -31,6 +32,8 @@ mcts_sims = DEFAULT_SIMS
 match_mode = "human_vs_ai"
 human_player_side = "british"
 threshold = 0.1
+# The network the browser loads for its own search; temporary, to play other networks locally
+browser_model = "public/alphatiger.onnx"
 
 
 class MoveRequest(BaseModel):
@@ -137,7 +140,7 @@ async def load_state(req: LoadRequest):
     try:
         state = GameState().read_str(req.state_str)
         return generate_game_data(state)
-    except ValueError as e:
+    except AssertionError as e:
         return {"error": str(e)}
     
 @app.post("/api/play-move")
@@ -188,7 +191,10 @@ async def eval_step(req: EvalStepRequest):
     if ai_model_british is None and ai_model_mysore is None:
         return {"eval_score": 0.0, "total_sims": 0}
 
-    state = GameState().read_str(req.state_str)
+    try:
+        state = GameState().read_str(req.state_str)
+    except AssertionError as e:
+        return {"error": str(e)}
     current_side = str(WHO_TO_MOVE[state.to_move]).lower()
     
     # Pick the correct model
@@ -250,6 +256,10 @@ async def get_notation(req: HistoryRequest):
     except Exception as e:
         return {"error": str(e)}
 
+@app.get("/alphatiger.onnx")
+async def get_browser_model():
+    return FileResponse(browser_model, headers={"Cache-Control": "no-store"})
+
 app.mount("/", StaticFiles(directory="public", html=True), name="public")
 
 if __name__ == "__main__":
@@ -299,6 +309,12 @@ if __name__ == "__main__":
         help="Which side the human plays in human_vs_ai mode (default: british)",
     )
     parser.add_argument(
+        "--browser-model",
+        type=str,
+        default=browser_model,
+        help="ONNX network the browser searches with (default: the deployed public/alphatiger.onnx)",
+    )
+    parser.add_argument(
         "--port",
         type=int,
         default=8000,
@@ -317,6 +333,7 @@ if __name__ == "__main__":
     match_mode = args.mode
     human_player_side = args.human
     threshold = args.threshold
+    browser_model = args.browser_model
 
     # Determine which checkpoint to use for each side
     path_british = args.ckpt_british if args.ckpt_british else args.ckpt
