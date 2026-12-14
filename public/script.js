@@ -1,13 +1,5 @@
-/**
- * The Tiger's Day – Anglo-Mysore Wars
- * 100% Client-Side WebAssembly Game Engine & P2P Multiplayer UX Controller
- *
- * Direct Point-and-Click Engine Interface (Zero Server Dependencies / Zero Modals)
- */
+// The Tiger's Day page: board, cards, engine analysis, tutorial and online play
 
-// ==========================================================================
-// 1. CONSTANTS & GAME MAP GEOMETRY
-// ==========================================================================
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WAR_CUT_MS = 3000;
 const WARS = [
@@ -44,7 +36,7 @@ const POS = {
   Travancore:   [373, 805],
   Ceylon:       [602, 753],
 };
-const isKey = name => TDConstants.KEYS[TDConstants.NODE_TO_IDX[name]] === 1;
+const isKey = name => Constants.KEYS[Constants.NODE_TO_IDX[name]] === 1;
 
 // Roads join a node at a face center (N/E/S/W), as on the physical board,
 // then follow Bezier control points traced from it
@@ -114,18 +106,15 @@ const CARD_TEXT = {
     'Move a Fort from Coast to any',
   ],
 };
-const deck = (names, text) => names.map((name, i) => ({ name, strength: TDConstants.CARD_VALUE[i], desc: text[i] }));
+const deck = (names, text) => names.map((name, i) => ({ name, strength: Constants.CARD_VALUE[i], desc: text[i] }));
 const DECKS = {
-  british: deck(TDConstants.BRITISH_CARDS, CARD_TEXT.british),
-  mysore: deck(TDConstants.MYSORE_CARDS, CARD_TEXT.mysore),
+  british: deck(Constants.BRITISH_CARDS, CARD_TEXT.british),
+  mysore: deck(Constants.MYSORE_CARDS, CARD_TEXT.mysore),
 };
 
 const title = side => side[0].toUpperCase() + side.slice(1);
 const signed = value => (value > 0 ? '+' : '') + value.toFixed(2);
 
-// ==========================================================================
-// 2. RUNTIME STATE MACHINE & ENGINES
-// ==========================================================================
 let currentGameState = null;
 let currentBitString = "";
 let lastUiState = null;
@@ -136,14 +125,14 @@ let tutorialOpen = true;
 let firstWarPending = true;
 let tutorialStep = 0;
 let demoTimer = null;
-let currentMoves = [];                 // Array of { idx, type, desc }
+let currentMoves = [];
 
 // Nodes clicked so far, the moves they can still lead to, each as the nodes it is clicked through,
 // and for a card, the used cards it can draw: { card, picked, paths: [{ nodes, idx }], draws: { card: idx } }
 let selection = null;
 
-let matchMode = "human_vs_ai";        // "human_vs_ai" | "human" | "p2p_multiplayer" | "ai_vs_ai"
-let humanPlayerSide = "british";       // "british" | "mysore"
+let matchMode = "human_vs_ai";
+let humanPlayerSide = "british";
 let players = { british: 'human', mysore: 'ai' };
 
 let settings = {
@@ -151,15 +140,75 @@ let settings = {
   showDebugMoves: false
 };
 
-// Client-Side AI & MCTS Singletons
-const multiplayerManager = new TDMultiplayer.MultiplayerManager();
+const multiplayerManager = new MultiplayerManager();
 let mctsSims = 400;
 
-// Preload ONNX model in background
+const UNITS = ['fresh', 'tired', 'fort'];
+
+// What the page draws: the position, its winner and legal moves, and the board by node name
+function generateGameData(state) {
+  const units = [state.fresh_armies, state.tired_armies, state.forts];
+  return {
+    state_str: state.toString(),
+    winner: Updater.getStateWinner(state),
+    moves: Engine.legalMovesDict(Engine.getLegalMoves(state)),
+    ui_state: {
+      british_cards: Array.from(state.british_cards, Boolean),
+      mysore_cards: Array.from(state.mysore_cards, Boolean),
+      turn: state.turn,
+      who_to_move: Constants.WHO_TO_MOVE[state.to_move],
+      attacker: state.is_battle ? Constants.INDEX_MAP[state.attacker] : null,
+      defender: state.is_battle ? Constants.INDEX_MAP[state.defender] : null,
+      net_strength: state.is_battle ? Updater.battleStrength(state, state.defender) - state.card_strength : 0,
+      nodes: Constants.INDEX_MAP.map((name, node) => ({ name, armyType: UNITS[units.findIndex(unit => unit[node])] ?? 'empty' }))
+    }
+  };
+}
+
+// MCTS in a Web Worker, which loads the model as it starts
+class SearchWorker {
+  constructor(modelPath) {
+    // the worker imports game/ at the page's version
+    const version = new URL(document.querySelector('script[src*="state.js"]').src).searchParams.get('v');
+    this.url = `game/search-worker.js?v=${version}&model=${encodeURIComponent(new URL(modelPath, location.href))}`;
+    this.spawn();
+  }
+
+  spawn() {
+    this.worker = new Worker(this.url);
+    this.busy = false;
+  }
+
+  // terminating frees the stale tree and CPU instantly
+  cancel() {
+    this.worker.terminate();
+    this.spawn();
+  }
+
+  // streams progress, a stale or replaced search never resolves
+  search(state, sims, stale, onProgress) {
+    if (this.busy) this.cancel();
+    this.busy = true;
+    return new Promise(resolve => {
+      this.worker.onmessage = ({ data }) => {
+        if (data.done) this.busy = false;
+        if (stale()) {
+          if (this.busy) this.cancel();
+        } else if (data.done) {
+          resolve(data);
+        } else {
+          onProgress?.(data);
+        }
+      };
+      this.worker.postMessage({ state, sims });
+    });
+  }
+}
+
 // eval and AI search concurrently, so each gets its own worker
 const modelPath = `./alphatiger.onnx?v=${ALPHATIGER.version}-${ALPHATIGER.released}`;
-const evalSearch = new TDMCTS.SearchWorker(modelPath);
-const aiSearch = new TDMCTS.SearchWorker(modelPath);
+const evalSearch = new SearchWorker(modelPath);
+const aiSearch = new SearchWorker(modelPath);
 
 const findMove = (type, desc) => currentMoves.find(m => m.type === type && m.desc === desc);
 const movesOf = type => currentMoves.filter(m => m.type === type);
@@ -182,9 +231,6 @@ function play(moveIdx) {
   applyMove(moveIdx);
 }
 
-// ==========================================================================
-// 3. SVG MAP RENDERING & INITIALIZATION
-// ==========================================================================
 function faceCenter(name, face) {
   const [x, y] = POS[name];
   const half = isKey(name) ? 18 : 10;
@@ -230,9 +276,6 @@ document.getElementById('node-layer').addEventListener('click', e => {
   if (node) handleNodeClick(node.dataset.name);
 });
 
-// ==========================================================================
-// 4. MAP HIGHLIGHTS & PULSE MANAGEMENT
-// ==========================================================================
 // Paths that still start with the nodes picked so far
 function reachable() {
   const { picked, paths } = selection;
@@ -248,9 +291,6 @@ function refreshMapHighlights() {
   });
 }
 
-// ==========================================================================
-// 5. DIRECT POINT-AND-CLICK MAP INTERACTIONS
-// ==========================================================================
 function handleNodeClick(name) {
   if (isTurnBlockedForLocalPlayer()) return;
 
@@ -283,9 +323,6 @@ function handleNodeClick(name) {
   renderSelection();
 }
 
-// ==========================================================================
-// 6. CARD INTERACTIONS
-// ==========================================================================
 function renderAllCards() {
   if (!lastUiState) return;
   renderCardDeck('mysore', lastUiState.mysore_cards);
@@ -349,9 +386,6 @@ function handleCardBodyClick(name, usable) {
   renderSelection();
 }
 
-// ==========================================================================
-// 7. HEADER INSTRUCTIONS & ACTION BUTTONS
-// ==========================================================================
 const IMPULSE = ['British Move', 'Mysore Card', 'British Card'];
 const IMPULSE_VERB = ['to move an army', 'to play a card', 'to play a card'];
 const stepSide = step => step.split(' ')[0];
@@ -377,7 +411,7 @@ function renderTrack(track, uiState) {
     steps[i].classList.toggle('now', i === at);
     steps[i].innerHTML = i === at ? `<b>${stepSide(step)}</b> ${IMPULSE_VERB[i]}` : stepLabel(step);
   });
-  steps[IMPULSE.length].classList.toggle('pending', uiState.attacker !== 'None');
+  steps[IMPULSE.length].classList.toggle('pending', uiState.attacker !== null);
 }
 
 function showGameOver(winner, detail) {
@@ -420,23 +454,21 @@ function concede(side) {
 }
 
 function handleResignClick() {
-  if (getStateWinner(currentGameState) !== 0) return;
+  if (Updater.getStateWinner(currentGameState) !== 0) return;
   if (!confirm('Are you sure you want to resign? This will concede the match.')) return;
   if (matchMode === 'p2p_multiplayer') {
-    multiplayerManager.sendResign(humanPlayerSide);
+    multiplayerManager.sendResign(localSide());
   }
-  concede(humanPlayerSide);
+  concede(localSide());
 }
 
-// Logarithmic MCTS Simulations Slider (400 – 1,000,000)
+// The sims slider runs logarithmically from 400 to 1,000,000, snapping to round numbers
 const SIMS_MIN = Math.log10(400);
-const SIMS_MAX = Math.log10(1000000); // 6.0
+const SIMS_MAX = Math.log10(1000000);
 
 function simsSliderToValue(sliderPos) {
-  // sliderPos is 0–100, map logarithmically to 400–1,000,000
   const logVal = SIMS_MIN + (sliderPos / 100) * (SIMS_MAX - SIMS_MIN);
   const raw = Math.round(Math.pow(10, logVal));
-  // Snap to clean values
   if (raw <= 500) return Math.round(raw / 50) * 50;
   if (raw <= 5000) return Math.round(raw / 100) * 100;
   if (raw <= 50000) return Math.round(raw / 1000) * 1000;
@@ -456,9 +488,6 @@ function handleSimsSliderInput(sliderPos) {
   document.getElementById('mcts-sims-label').textContent = `${formatSimsLabel(mctsSims)} sims`;
 }
 
-// ==========================================================================
-// 8. STOCKFISH-STYLE EVALUATION BAR
-// ==========================================================================
 function handleEvalToggle(enabled) {
   settings.showEval = enabled;
   document.getElementById('eval-panel').classList.toggle('hidden', !enabled);
@@ -487,7 +516,7 @@ async function startProgressiveEval(stateStr) {
   renderForecast();
 
   const stale = () => stateStr !== currentBitString || !settings.showEval;
-  // stream like Stockfish, redrawing as the search deepens
+  // redraw as the search deepens
   const render = ({ score, lines, moves }) => {
     setEvalBar(score);
     forecast.tree = moves;
@@ -527,7 +556,7 @@ function dieIcon(side) {
 
 function lineState(step) {
   let state = engineLines.state;
-  for (const move of engineLines.lines[step.line].moves.slice(0, step.step + 1)) state = TDEngine.getNextState(state, move);
+  for (const move of engineLines.lines[step.line].moves.slice(0, step.step + 1)) state = Updater.getNextState(state, move);
   return state;
 }
 
@@ -539,7 +568,7 @@ function previewStep(step) {
     showLive();
     return;
   }
-  const data = TDEngine.generateGameData(lineState(step));
+  const data = generateGameData(lineState(step));
   renderNodes(data.ui_state.nodes);
   renderCardDeck('mysore', data.ui_state.mysore_cards);
   renderCardDeck('british', data.ui_state.british_cards);
@@ -581,7 +610,7 @@ engineLinesBox.addEventListener('click', e => {
   const el = e.target.closest('.engine-step');
   if (!el) return;
   const step = { line: +el.dataset.line, step: +el.dataset.step };
-  navigator.clipboard.writeText(TDEngine.generateGameData(lineState(step)).state_str);
+  navigator.clipboard.writeText(generateGameData(lineState(step)).state_str);
   copiedStep = step;
   renderEngineLines();
   setTimeout(() => {
@@ -596,9 +625,6 @@ function endPreview() {
   showLive();
 }
 
-// ==========================================================================
-// 8b. FORECAST PIES: WHAT EACH NODE HOLDS AFTER EACH MOVE OF THE ENGINE LINES
-// ==========================================================================
 const PIECES = ['Fresh army', 'Tired army', 'Fort', 'Empty'];
 const PIECE_FILLS = ['var(--british-red)', 'var(--british-red-light)', 'var(--mysore-green)', 'var(--forecast-empty)'];
 const PIE_RADIUS = 18;
@@ -633,7 +659,7 @@ function forecastWeights() {
 
 // Each node's shares at a step, over the sims that reached it through the filters
 function forecastPies(step, weights) {
-  const pies = Array.from({ length: TDConstants.NODES }, () => [0, 0, 0, 0]);
+  const pies = Array.from({ length: Constants.NODES }, () => [0, 0, 0, 0]);
   let sims = 0;
   forecast.tree.forEach((e, i) => {
     if (!reaches(e, step) || !weights[i]) return;
@@ -713,7 +739,7 @@ function renderForecast() {
     <button class="engine-eval-square ${step ? '' : 'forecast-shown'}" data-step="0" aria-pressed="${!forecast.step}" title="Live board">Now</button>
     <span class="engine-move">${Array.from({ length: steps }, (_, s) => given[s + 1]
       // a filtered step names its node as the lines do, in the colour of the piece it holds
-      ? `<button class="engine-step forecast-given piece-${given[s + 1].piece} ${s + 1 === step ? 'forecast-shown' : ''}" style="--piece: ${PIECE_FILLS[given[s + 1].piece]}" data-step="${s + 1}" aria-pressed="${s + 1 === forecast.step}" title="Only futures where ${TDConstants.INDEX_MAP[given[s + 1].node]} holds ${PIECES[given[s + 1].piece].toLowerCase()}, click the slice again to clear">${TDConstants.NODES_ABBREV[given[s + 1].node]}</button>`
+      ? `<button class="engine-step forecast-given piece-${given[s + 1].piece} ${s + 1 === step ? 'forecast-shown' : ''}" style="--piece: ${PIECE_FILLS[given[s + 1].piece]}" data-step="${s + 1}" aria-pressed="${s + 1 === forecast.step}" title="Only futures where ${Constants.INDEX_MAP[given[s + 1].node]} holds ${PIECES[given[s + 1].piece].toLowerCase()}, click the slice again to clear">${Constants.NODES_ABBREV[given[s + 1].node]}</button>`
       : `<button class="engine-step ${s + 1 === step ? 'forecast-shown' : ''}" data-step="${s + 1}" aria-pressed="${s + 1 === forecast.step}" title="Board after move ${s + 1}">${s + 1}</button>`).join('')}</span>
     ${step ? `<span class="engine-visits" title="Sims that reached this move through the filters">(${sims}v)</span>` : ''}
   </div>`;
@@ -722,7 +748,7 @@ function renderForecast() {
   layer.innerHTML = '';
   if (!step) return;
   pies.forEach((pie, node) => {
-    const name = TDConstants.INDEX_MAP[node];
+    const name = Constants.INDEX_MAP[node];
     const [x, y] = POS[name];
     const place = document.createElementNS(SVG_NS, 'g');
     place.setAttribute('transform', `translate(${x},${y})`);
@@ -779,9 +805,6 @@ function renderForecast() {
   });
 }
 
-// ==========================================================================
-// 9. DEBUG MOVE CONSOLE & DRAWER MENUS
-// ==========================================================================
 function handleDebugToggle(enabled) {
   settings.showDebugMoves = enabled;
   document.getElementById('debug-move-console').classList.toggle('hidden', !enabled);
@@ -821,15 +844,12 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// ==========================================================================
-// 10. CLIENT-SIDE GAME ENGINE CONTROLLER
-// ==========================================================================
+const localSide = () => matchMode === 'p2p_multiplayer' ? multiplayerManager.mySide : humanPlayerSide;
+
 function buildPlayerMap() {
   const other = { human_vs_ai: 'ai', human: 'human', p2p_multiplayer: 'remote', ai_vs_ai: 'ai' }[matchMode];
   players = { british: other, mysore: other };
-  if (matchMode === 'ai_vs_ai') return;
-  const local = matchMode === 'p2p_multiplayer' ? multiplayerManager.mySide : humanPlayerSide;
-  players[local] = 'human';
+  if (matchMode !== 'ai_vs_ai') players[localSide()] = 'human';
 }
 
 const sideToMove = uiState => stepSide(uiState.who_to_move).toLowerCase();
@@ -908,8 +928,8 @@ function closeTutorial() {
 function tutorialScenario(side, index) {
   const state = new GameState();
   state.default_setup();
-  for (let i = 0; i < TDConstants.NODES; i++) state.set_node_empty(i);
-  const node = TDConstants.NODE_TO_IDX;
+  for (let i = 0; i < Constants.NODES; i++) state.set_node_empty(i);
+  const node = Constants.NODE_TO_IDX;
   state.set_node_fresh_army(node.Hyderabad);
   state.set_node_fort(node.Mangalore);
   const uses = side === 'uses';
@@ -960,15 +980,15 @@ function tutorialScenario(side, index) {
   } else if (card.name === 'Cavalry Raid') {
     target = '-';
   }
-  const move = TDEngine.generateGameData(state).moves.find(move => move.type === type && move.desc === target);
+  const move = generateGameData(state).moves.find(move => move.type === type && move.desc === target);
   // Resolve the example with the same legal move and luck code as a live game.
-  const after = TDEngine.resolveLuck(TDEngine.getNextState(state, move.idx));
+  const after = Updater.resolveLuck(Updater.getNextState(state, move.idx));
   return { state, after, move, faction, card, mode: side === 'battle' ? 'battle' : side === 'move' ? 'move' : uses && index === 1 ? 'draw' : card.strength === 3 ? 'strength' : 'ability' };
 }
 
 function tutorialBoard(state, names) {
   const board = document.getElementById('board').cloneNode(true);
-  const { ui_state } = TDEngine.generateGameData(state);
+  const { ui_state } = generateGameData(state);
   renderNodes(ui_state.nodes, board.querySelector('#node-layer'));
   renderBattleMarker(ui_state, board.querySelector('#battle-layer'));
   board.querySelector('defs').remove();
@@ -1024,7 +1044,7 @@ function playTutorialDemo(side, index) {
   function show(step) {
     const done = step === steps.length - 1;
     const state = done ? demo.after : demo.state;
-    const data = TDEngine.generateGameData(state).ui_state;
+    const data = generateGameData(state).ui_state;
     frame.innerHTML = `<div class="watch-map"><nav class="impulse-track">${trackHTML()}<div class="track-actions"><span class="btn track-btn pass-btn">${data.who_to_move === 'British Move' ? 'Rest' : 'Pass'}</span></div></nav></div><div class="watch-hand"></div>`;
     renderTrack(frame.querySelector('.impulse-track'), data);
     frame.inert = true;
@@ -1115,7 +1135,7 @@ function showVictoryTransition(winner, detail) {
 
 function scheduleAiMove() {
   clearTimeout(aiTimer);
-  if (tutorialOpen || warTimer !== null || !lastUiState || getStateWinner(currentGameState) !== 0) return;
+  if (tutorialOpen || warTimer !== null || !lastUiState || Updater.getStateWinner(currentGameState) !== 0) return;
   if (players[sideToMove(lastUiState)] === 'ai') {
     const delay = players.british === 'ai' && players.mysore === 'ai' ? 600 : 250;
     aiTimer = setTimeout(triggerAiMove, delay);
@@ -1124,7 +1144,7 @@ function scheduleAiMove() {
 
 // Shows a new live position, announcing a new war unless the position was loaded
 function showState(state, announceWar = true) {
-  const data = TDEngine.generateGameData(state);
+  const data = generateGameData(state);
   const previousTurn = lastUiState?.turn;
   const previousWinner = lastWinner;
   currentGameState = state;
@@ -1149,7 +1169,6 @@ function showState(state, announceWar = true) {
     startProgressiveEval(data.state_str);
   }
 
-  // Handle AI turn execution locally
   scheduleAiMove();
 }
 
@@ -1161,24 +1180,23 @@ function renderGame() {
 }
 
 async function triggerAiMove() {
-  if (tutorialOpen || warTimer !== null || getStateWinner(currentGameState) !== 0) return;
+  if (tutorialOpen || warTimer !== null || Updater.getStateWinner(currentGameState) !== 0) return;
   const state = currentGameState;
   const track = document.getElementById('impulse-track');
   track.classList.add('thinking');
   const { bestMove } = await aiSearch.search(state, mctsSims, () => currentGameState !== state);
   track.classList.remove('thinking');
-  const next = TDEngine.getNextState(state, bestMove);
-  showState(TDEngine.resolveLuck(next));
+  const next = Updater.getNextState(state, bestMove);
+  showState(Updater.resolveLuck(next));
 }
 
 function applyMove(moveIdx) {
   if (tutorialOpen || warTimer !== null) return;
-  const next = TDEngine.getNextState(currentGameState, moveIdx);
-  const { finalState, trajectory } = TDEngine.resolveLuckWithTrajectory(next);
+  const next = Updater.resolveLuck(Updater.getNextState(currentGameState, moveIdx));
   if (matchMode === 'p2p_multiplayer') {
-    multiplayerManager.sendMove(moveIdx, trajectory, finalState.toString());
+    multiplayerManager.sendState(next.toString());
   }
-  showState(finalState);
+  showState(next);
 }
 
 function initGame() {
@@ -1188,12 +1206,9 @@ function initGame() {
   buildPlayerMap();
   const state = new GameState();
   state.default_setup();
-  showState(TDEngine.resolveLuck(state));
+  showState(Updater.resolveLuck(state));
 }
 
-// ==========================================================================
-// 11. GAME MODE & P2P MULTIPLAYER INTEGRATION
-// ==========================================================================
 function handleGameModeChange(mode) {
   matchMode = mode;
   const online = mode === 'p2p_multiplayer';
@@ -1213,21 +1228,19 @@ function handleHumanSideChange(side) {
   initGame();
 }
 
-const loadState = (str, announceWar) => showState(new GameState().read_str(str), announceWar);
+const loadState = (str, announceWar) => showState(GameState.read_str(str), announceWar);
 
 function setupMultiplayerCallbacks() {
-  multiplayerManager.onStatusChange = ({ status }) => {
+  multiplayerManager.onStatusChange = status => {
     document.getElementById('p2p-status-pill').textContent = status;
     if (status === 'connected') {
       buildPlayerMap();
       closeSettings();
     }
   };
-  // a move arrives with the position it leads to
-  multiplayerManager.onMoveReceived = (moveIdx, luckTrajectory, stateStr) => loadState(stateStr);
-  multiplayerManager.onStateSyncReceived = loadState;
-  multiplayerManager.onGameResetReceived = initGame;
-  multiplayerManager.onResignReceived = concede;
+  multiplayerManager.onState = loadState;
+  multiplayerManager.onReset = initGame;
+  multiplayerManager.onResign = concede;
   multiplayerManager.onError = console.error;
 }
 
@@ -1247,9 +1260,6 @@ function copyRoomCode() {
   navigator.clipboard.writeText(document.getElementById('room-code-val').textContent);
 }
 
-// ==========================================================================
-// 12. ZERO-POPUP STATE SAVE / LOAD & UTILITIES
-// ==========================================================================
 function saveBinaryState() {
   navigator.clipboard.writeText(currentBitString);
   closeSettings();
@@ -1270,11 +1280,8 @@ function resetGamePrompt() {
   closeSettings();
 }
 
-// ==========================================================================
-// 13. FLOATING TOOLTIPS & TOAST NOTIFICATIONS
-// ==========================================================================
 function renderBattleMarker(uiState, layer = document.getElementById('battle-layer')) {
-  if (uiState.attacker === 'None') {
+  if (uiState.attacker === null) {
     layer.innerHTML = '';
     return;
   }

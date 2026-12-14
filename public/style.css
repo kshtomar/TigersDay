@@ -92,7 +92,7 @@ h6 { font-size: 0.82rem; color: var(--text-muted); }
     font-style: normal;
 }
 
-/* Custom Antique Scrollbars */
+/* Scrollbars in the board's colours */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -126,9 +126,6 @@ body {
     user-select: none;
 }
 
-/* ==========================================================================
-   1. APP HEADER & UTILITY BAR
-   ========================================================================== */
 .app-header {
     width: 100%;
     max-width: 1400px;
@@ -199,9 +196,6 @@ body {
     font-size: 0.8rem;
 }
 
-/* ==========================================================================
-   2. SETTINGS (Dark like the tutorial; one control and button style)
-   ========================================================================== */
 #settings {
     position: fixed;
     inset: 50px 20px auto auto;
@@ -300,9 +294,6 @@ body {
 .settings .side:hover { background: var(--chrome-hover); border-color: var(--side); }
 .settings .side[aria-pressed=true] { background: var(--side); color: #fff; }
 
-/* ==========================================================================
-   3. PERSISTENT LOW-PROFILE TURN HEADER
-   ========================================================================== */
 .learn-dialog {
     width: min(1040px, calc(100vw - 24px));
     max-height: calc(100dvh - 32px);
@@ -509,9 +500,6 @@ ul.learn-sequence li span { grid-column: 1; }
 .track-actions { display: flex; justify-content: center; gap: calc(8 * var(--u)); margin-top: calc(12 * var(--u)); }
 .track-btn { width: calc(84 * var(--u)); padding: calc(5 * var(--u)) 0; font-size: calc(15 * var(--u)); }
 
-/* ==========================================================================
-   4. MAIN GAMEPLAY CONTAINER (Viewport Scaled)
-   ========================================================================== */
 .game-container {
     flex: 1 1 auto;
     min-height: 0;
@@ -524,7 +512,6 @@ ul.learn-sequence li span { grid-column: 1; }
     container-type: size;
 }
 
-/* Side Card Decks Columns */
 .faction-column {
     flex: 0 0 300px;
     height: 100%;
@@ -545,9 +532,6 @@ ul.learn-sequence li span { grid-column: 1; }
     padding-right: 2px;
 }
 
-/* ==========================================================================
-   5. PLAYER CARDS (Clean Minimalist: Only Name, Strength & Description)
-   ========================================================================== */
 .player-card {
     background: var(--parchment);
     border: 1.5px solid var(--border);
@@ -598,7 +582,7 @@ ul.learn-sequence li span { grid-column: 1; }
     pointer-events: none;
 }
 
-/* Wax Seal Strength Badge (Single-Click Interaction) */
+/* Strength seal, which plays the card for its strength */
 .card-strength-seal {
     position: absolute;
     top: 8px;
@@ -652,14 +636,13 @@ ul.learn-sequence li span { grid-column: 1; }
     line-height: 1.2;
 }
 
-/* Activated / Used / Greyed-out Card State */
 .player-card.used {
     filter: grayscale(0.95) brightness(0.65);
     opacity: 0.45;
     box-shadow: 0 1px 3px rgba(0,0,0,0.5);
 }
 
-/* Valid Trade Target (Greyed-out card that can be reclaimed) */
+/* A used card the selected card can draw */
 .player-card.valid-trade-target {
     filter: grayscale(0.2) brightness(0.9);
     opacity: 0.9;
@@ -667,14 +650,14 @@ ul.learn-sequence li span { grid-column: 1; }
     animation: tradeTargetGlow 1.2s infinite alternate;
 }
 
-/* Card in Active Targeting Mode */
+/* The selected card, waiting for its targets */
 .player-card.targeting-active {
     border: 2px solid var(--target);
     box-shadow: 0 0 16px rgba(85, 221, 255, 0.8), 0 3px 10px rgba(0,0,0,0.9);
     transform: translateY(-2px);
 }
 
-/* Intel panels under card decks */
+/* Panels under the decks */
 .faction-intel-panel {
     flex: 0 0 auto;
     background: var(--chrome);
@@ -708,9 +691,6 @@ ul.learn-sequence li span { grid-column: 1; }
     gap: 3px;
 }
 
-/* ==========================================================================
-   6. STOCKFISH STYLE EVALUATION PANEL
-   ========================================================================== */
 .eval-panel {
     width: 100%;
     flex: 0 0 auto;
@@ -943,9 +923,6 @@ ul.learn-sequence li span { grid-column: 1; }
     stroke-width: 2.4;
 }
 
-/* ==========================================================================
-   7. BOARD CARD & SVG MAP (RESPONSIVE VIEWPORT SCALING)
-   ========================================================================== */
 .board-section {
     /* As wide as the full-height map frame, so the side columns hug it */
     flex: 0 1 calc((100cqh - 4px) * 760 / 818 + 4px);
@@ -995,7 +972,6 @@ svg#board {
     opacity: 0.7;
 }
 
-/* Node Groups & Interactive Styling */
 .node-group {
     cursor: pointer;
 }
@@ -1074,7 +1050,7 @@ svg#board {
     opacity: 1;
 }
 
-/* Direct Army Movement & Pulsing Map Targets */
+/* The selected unit and the nodes it can reach */
 .target-glow-ring {
     stroke: var(--highlight);
     stroke-width: 3;
@@ -1113,9 +1089,6 @@ svg#board {
     stroke-width: 3;
 }
 
-/* ==========================================================================
-   8. DEBUG MOVE VECTOR CONSOLE (Settings Toggle)
-   ========================================================================== */
 .debug-move-console {
     width: 100%;
     background: var(--chrome-deep);
@@ -1165,9 +1138,6 @@ svg#board {
     color: var(--parchment);
 }
 
-/* ==========================================================================
-   10. KEYFRAME ANIMATIONS & HELPERS
-   ========================================================================== */
 @keyframes targetPulse {
     0% {
         r: 16px;
@@ -1200,9 +1170,6 @@ svg#board {
     display: none !important;
 }
 
-/* ==========================================================================
-   11. RESPONSIVE FALLBACKS (Small screens / Mobile)
-   ========================================================================== */
 /* Discord-style drawers: side columns slide over the map, opened from edge tabs */
 .drawer-tab { display: none; }
 
