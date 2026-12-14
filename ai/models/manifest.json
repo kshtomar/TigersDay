@@ -1,5 +1,5 @@
 {
-  "alphatigerv8": {
+  "v8": {
     "activation": "relu",
     "factorized": false,
     "parameters": 498496,
@@ -23,7 +23,7 @@
     "hardware": "latte",
     "estimated_elo": 1050
   },
-  "alphatigerv11": {
+  "v11": {
     "activation": "relu",
     "factorized": false,
     "parameters": 498496,
@@ -47,7 +47,7 @@
     "hardware": "latte",
     "estimated_elo": 1225
   },
-  "alphatigerv12beta": {
+  "v12beta": {
     "activation": "relu",
     "factorized": false,
     "parameters": 498496,
@@ -71,7 +71,7 @@
     "hardware": "latte",
     "estimated_elo": 1375
   },
-  "alphatigerv12": {
+  "v12": {
     "activation": "relu",
     "factorized": false,
     "parameters": 498496,
@@ -91,7 +91,7 @@
     "hardware": "latte",
     "estimated_elo": 1375
   },
-  "alphatigerv13": {
+  "v13": {
     "activation": "relu",
     "factorized": true,
     "parameters": 395696,
@@ -116,7 +116,7 @@
     "hardware": "latte",
     "estimated_elo": 1400
   },
-  "alphatigerv14beta": {
+  "v14beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -141,7 +141,7 @@
     "hardware": "mac",
     "estimated_elo": 1250
   },
-  "alphatigerv14": {
+  "v14": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -157,12 +157,12 @@
     "simturns": 3200000,
     "pcr": 1,
     "fast_sims": null,
-    "teachers": ["alphatigerv13", "alphatigerv14beta"],
+    "teachers": ["v13", "v14beta"],
     "replay_buffer": null,
     "hardware": "mac",
     "estimated_elo": 1450
   },
-  "alphatigerv15": {
+  "v15": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -178,12 +178,12 @@
     "simturns": 3200000,
     "pcr": 1,
     "fast_sims": null,
-    "teachers": ["alphatigerv13", "alphatigerv14beta"],
+    "teachers": ["v13", "v14beta"],
     "replay_buffer": null,
     "hardware": "mac",
     "estimated_elo": 1500
   },
-  "alphatigerv16beta": {
+  "v16beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -208,7 +208,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1450
   },
-  "alphatigerv16": {
+  "v16": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -228,7 +228,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1550
   },
-  "alphatigerv17beta": {
+  "v17beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -253,7 +253,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1500
   },
-  "alphatigerv17": {
+  "v17": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -273,7 +273,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1525
   },
-  "alphatigerv18": {
+  "v18": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -289,12 +289,12 @@
     "simturns": 3200000,
     "pcr": 1,
     "fast_sims": null,
-    "teachers": ["alphatigerv16", "alphatigerv17"],
+    "teachers": ["v16", "v17"],
     "replay_buffer": null,
     "hardware": "kaggle",
     "estimated_elo": 1600
   },
-  "alphatigerv19beta": {
+  "v19beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -319,7 +319,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1675
   },
-  "alphatigerv19": {
+  "v19": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -335,12 +335,12 @@
     "simturns": 51353600,
     "pcr": 1,
     "fast_sims": null,
-    "teachers": ["alphatigerv19beta"],
+    "teachers": ["v19beta"],
     "replay_buffer": null,
     "hardware": "kaggle",
     "estimated_elo": 1725
   },
-  "alphatigerv20beta": {
+  "v20beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -365,7 +365,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1700
   },
-  "alphatigerv20": {
+  "v20": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -381,12 +381,12 @@
     "simturns": 51353600,
     "pcr": 1,
     "fast_sims": null,
-    "teachers": ["alphatigerv20beta"],
+    "teachers": ["v20beta"],
     "replay_buffer": null,
     "hardware": "kaggle",
     "estimated_elo": 1750
   },
-  "alphatigerv21beta": {
+  "v21beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -410,7 +410,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1775
   },
-  "alphatigerv21": {
+  "v21": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -430,7 +430,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1800
   },
-  "alphatigerv22beta": {
+  "v22beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,
@@ -454,7 +454,7 @@
     "hardware": "kaggle",
     "estimated_elo": 1800
   },
-  "alphatigerv23beta": {
+  "v23beta": {
     "activation": "silu",
     "factorized": true,
     "parameters": 395696,

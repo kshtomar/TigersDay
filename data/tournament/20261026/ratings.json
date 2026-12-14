@@ -11,72 +11,72 @@
   ],
   "ratings": [
     {
-      "model": "alphatigerv16",
+      "model": "v16",
       "elo": 1564.8,
       "stopping_half_width": 23.9
     },
     {
-      "model": "alphatigerv15",
+      "model": "v15",
       "elo": 1503.6,
       "stopping_half_width": 24.1
     },
     {
-      "model": "alphatigerv16beta",
+      "model": "v16beta",
       "elo": 1461.8,
       "stopping_half_width": 23.6
     },
     {
-      "model": "alphatigerv14",
+      "model": "v14",
       "elo": 1455.0,
       "stopping_half_width": 23.6
     },
     {
-      "model": "alphatigerv13",
+      "model": "v13",
       "elo": 1411.5,
       "stopping_half_width": 24.7
     },
     {
-      "model": "alphatigerv13beta",
+      "model": "v13beta",
       "elo": 1394.7,
       "stopping_half_width": 23.1
     },
     {
-      "model": "alphatigerv12",
+      "model": "v12",
       "elo": 1371.7,
       "stopping_half_width": 23.9
     },
     {
-      "model": "alphatigerv12beta",
+      "model": "v12beta",
       "elo": 1349.7,
       "stopping_half_width": 24.5
     },
     {
-      "model": "alphatigerv14beta",
+      "model": "v14beta",
       "elo": 1236.0,
       "stopping_half_width": 23.7
     },
     {
-      "model": "alphatigerv11beta",
+      "model": "v11beta",
       "elo": 1233.0,
       "stopping_half_width": 24.3
     },
     {
-      "model": "alphatigerv11",
+      "model": "v11",
       "elo": 1207.7,
       "stopping_half_width": 24.0
     },
     {
-      "model": "alphatigerv8",
+      "model": "v8",
       "elo": 1000.0,
       "stopping_half_width": 0.0
     },
     {
-      "model": "alphatigerv10beta",
+      "model": "v10beta",
       "elo": 731.5,
       "stopping_half_width": 25.4
     },
     {
-      "model": "alphatigerv10",
+      "model": "v10",
       "elo": 317.6,
       "stopping_half_width": 26.7
     }

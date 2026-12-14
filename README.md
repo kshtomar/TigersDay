@@ -143,9 +143,9 @@ Training picks CUDA, then MPS, then CPU, so pass `--device cpu` on Apple Silicon
    ```bash
    python -m ai.train
    ```
-3. Save the weights as `ai/models/pt/alphatigervN.pt` and export to ONNX
+3. Save the weights as `ai/models/pt/vN.pt` and export to ONNX
    ```bash
-   python -m ai.onnx --input ai/models/pt/alphatigervN.pt --output ai/models/onnx/alphatigervN.onnx
+   python -m ai.onnx --input ai/models/pt/vN.pt --output ai/models/onnx/vN.onnx
    ```
 4. Deploy by copying it to `public/alphatiger.onnx` and committing
 5. Regenerate the tutorial's version, Elo, and release date, then commit `public/model-info.js`
@@ -155,7 +155,6 @@ Training picks CUDA, then MPS, then CPU, so pass `--device cpu` on Apple Silicon
 
 ### Model Versions
 
-Models named `alphatiger`
 `v7` version number for later models
 `beta` used for pretrain only models
 ONNX for inference, PT for training

@@ -1,503 +1,503 @@
 {
   "engine": "ai.batched.worker / ai.batched.Inference",
   "models": [
-    "alphatigerv8",
-    "alphatigerv11beta",
-    "alphatigerv11",
-    "alphatigerv12beta",
-    "alphatigerv12",
-    "alphatigerv13beta",
-    "alphatigerv13",
-    "alphatigerv14beta",
-    "alphatigerv14",
-    "alphatigerv15",
-    "alphatigerv16beta",
-    "alphatigerv16",
-    "alphatigerv17beta",
-    "alphatigerv17",
-    "alphatigerv18",
-    "alphatigerv19beta"
+    "v8",
+    "v11beta",
+    "v11",
+    "v12beta",
+    "v12",
+    "v13beta",
+    "v13",
+    "v14beta",
+    "v14",
+    "v15",
+    "v16beta",
+    "v16",
+    "v17beta",
+    "v17",
+    "v18",
+    "v19beta"
   ],
   "matchups": [
     [
-      "alphatigerv8",
-      "alphatigerv11beta"
+      "v8",
+      "v11beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv11"
+      "v8",
+      "v11"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv12beta"
+      "v8",
+      "v12beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv12"
+      "v8",
+      "v12"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv13beta"
+      "v8",
+      "v13beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv13"
+      "v8",
+      "v13"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv14beta"
+      "v8",
+      "v14beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv14"
+      "v8",
+      "v14"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv15"
+      "v8",
+      "v15"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv16beta"
+      "v8",
+      "v16beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv16"
+      "v8",
+      "v16"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv17beta"
+      "v8",
+      "v17beta"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv17"
+      "v8",
+      "v17"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv18"
+      "v8",
+      "v18"
     ],
     [
-      "alphatigerv8",
-      "alphatigerv19beta"
+      "v8",
+      "v19beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv11"
+      "v11beta",
+      "v11"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv12beta"
+      "v11beta",
+      "v12beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv12"
+      "v11beta",
+      "v12"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv13beta"
+      "v11beta",
+      "v13beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv13"
+      "v11beta",
+      "v13"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv14beta"
+      "v11beta",
+      "v14beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv14"
+      "v11beta",
+      "v14"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv15"
+      "v11beta",
+      "v15"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv16beta"
+      "v11beta",
+      "v16beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv16"
+      "v11beta",
+      "v16"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv17beta"
+      "v11beta",
+      "v17beta"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv17"
+      "v11beta",
+      "v17"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv18"
+      "v11beta",
+      "v18"
     ],
     [
-      "alphatigerv11beta",
-      "alphatigerv19beta"
+      "v11beta",
+      "v19beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv12beta"
+      "v11",
+      "v12beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv12"
+      "v11",
+      "v12"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv13beta"
+      "v11",
+      "v13beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv13"
+      "v11",
+      "v13"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv14beta"
+      "v11",
+      "v14beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv14"
+      "v11",
+      "v14"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv15"
+      "v11",
+      "v15"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv16beta"
+      "v11",
+      "v16beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv16"
+      "v11",
+      "v16"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv17beta"
+      "v11",
+      "v17beta"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv17"
+      "v11",
+      "v17"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv18"
+      "v11",
+      "v18"
     ],
     [
-      "alphatigerv11",
-      "alphatigerv19beta"
+      "v11",
+      "v19beta"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv12"
+      "v12beta",
+      "v12"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv13beta"
+      "v12beta",
+      "v13beta"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv13"
+      "v12beta",
+      "v13"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv14beta"
+      "v12beta",
+      "v14beta"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv14"
+      "v12beta",
+      "v14"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv15"
+      "v12beta",
+      "v15"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv16beta"
+      "v12beta",
+      "v16beta"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv16"
+      "v12beta",
+      "v16"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv17beta"
+      "v12beta",
+      "v17beta"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv17"
+      "v12beta",
+      "v17"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv18"
+      "v12beta",
+      "v18"
     ],
     [
-      "alphatigerv12beta",
-      "alphatigerv19beta"
+      "v12beta",
+      "v19beta"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv13beta"
+      "v12",
+      "v13beta"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv13"
+      "v12",
+      "v13"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv14beta"
+      "v12",
+      "v14beta"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv14"
+      "v12",
+      "v14"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv15"
+      "v12",
+      "v15"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv16beta"
+      "v12",
+      "v16beta"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv16"
+      "v12",
+      "v16"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv17beta"
+      "v12",
+      "v17beta"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv17"
+      "v12",
+      "v17"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv18"
+      "v12",
+      "v18"
     ],
     [
-      "alphatigerv12",
-      "alphatigerv19beta"
+      "v12",
+      "v19beta"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv13"
+      "v13beta",
+      "v13"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv14beta"
+      "v13beta",
+      "v14beta"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv14"
+      "v13beta",
+      "v14"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv15"
+      "v13beta",
+      "v15"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv16beta"
+      "v13beta",
+      "v16beta"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv16"
+      "v13beta",
+      "v16"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv17beta"
+      "v13beta",
+      "v17beta"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv17"
+      "v13beta",
+      "v17"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv18"
+      "v13beta",
+      "v18"
     ],
     [
-      "alphatigerv13beta",
-      "alphatigerv19beta"
+      "v13beta",
+      "v19beta"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv14beta"
+      "v13",
+      "v14beta"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv14"
+      "v13",
+      "v14"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv15"
+      "v13",
+      "v15"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv16beta"
+      "v13",
+      "v16beta"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv16"
+      "v13",
+      "v16"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv17beta"
+      "v13",
+      "v17beta"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv17"
+      "v13",
+      "v17"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv18"
+      "v13",
+      "v18"
     ],
     [
-      "alphatigerv13",
-      "alphatigerv19beta"
+      "v13",
+      "v19beta"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv14"
+      "v14beta",
+      "v14"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv15"
+      "v14beta",
+      "v15"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv16beta"
+      "v14beta",
+      "v16beta"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv16"
+      "v14beta",
+      "v16"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv17beta"
+      "v14beta",
+      "v17beta"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv17"
+      "v14beta",
+      "v17"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv18"
+      "v14beta",
+      "v18"
     ],
     [
-      "alphatigerv14beta",
-      "alphatigerv19beta"
+      "v14beta",
+      "v19beta"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv15"
+      "v14",
+      "v15"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv16beta"
+      "v14",
+      "v16beta"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv16"
+      "v14",
+      "v16"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv17beta"
+      "v14",
+      "v17beta"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv17"
+      "v14",
+      "v17"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv18"
+      "v14",
+      "v18"
     ],
     [
-      "alphatigerv14",
-      "alphatigerv19beta"
+      "v14",
+      "v19beta"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv16beta"
+      "v15",
+      "v16beta"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv16"
+      "v15",
+      "v16"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv17beta"
+      "v15",
+      "v17beta"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv17"
+      "v15",
+      "v17"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv18"
+      "v15",
+      "v18"
     ],
     [
-      "alphatigerv15",
-      "alphatigerv19beta"
+      "v15",
+      "v19beta"
     ],
     [
-      "alphatigerv16beta",
-      "alphatigerv16"
+      "v16beta",
+      "v16"
     ],
     [
-      "alphatigerv16beta",
-      "alphatigerv17beta"
+      "v16beta",
+      "v17beta"
     ],
     [
-      "alphatigerv16beta",
-      "alphatigerv17"
+      "v16beta",
+      "v17"
     ],
     [
-      "alphatigerv16beta",
-      "alphatigerv18"
+      "v16beta",
+      "v18"
     ],
     [
-      "alphatigerv16beta",
-      "alphatigerv19beta"
+      "v16beta",
+      "v19beta"
     ],
     [
-      "alphatigerv16",
-      "alphatigerv17beta"
+      "v16",
+      "v17beta"
     ],
     [
-      "alphatigerv16",
-      "alphatigerv17"
+      "v16",
+      "v17"
     ],
     [
-      "alphatigerv16",
-      "alphatigerv18"
+      "v16",
+      "v18"
     ],
     [
-      "alphatigerv16",
-      "alphatigerv19beta"
+      "v16",
+      "v19beta"
     ],
     [
-      "alphatigerv17beta",
-      "alphatigerv17"
+      "v17beta",
+      "v17"
     ],
     [
-      "alphatigerv17beta",
-      "alphatigerv18"
+      "v17beta",
+      "v18"
     ],
     [
-      "alphatigerv17beta",
-      "alphatigerv19beta"
+      "v17beta",
+      "v19beta"
     ],
     [
-      "alphatigerv17",
-      "alphatigerv18"
+      "v17",
+      "v18"
     ],
     [
-      "alphatigerv17",
-      "alphatigerv19beta"
+      "v17",
+      "v19beta"
     ],
     [
-      "alphatigerv18",
-      "alphatigerv19beta"
+      "v18",
+      "v19beta"
     ]
   ],
   "simulations": 400,
@@ -625,7 +625,7 @@
     352
   ],
   "backend": "onnx",
-  "anchor": "alphatigerv8",
+  "anchor": "v8",
   "anchor_elo": 1000,
   "target": 25,
   "confidence": 0.95,

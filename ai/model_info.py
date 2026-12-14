@@ -16,7 +16,7 @@ def model_info():
         cwd=ROOT, text=True,
     ).strip()
     assert released, "Commit the browser model before generating its release information"
-    return dict(version=model.stem.removeprefix("alphatiger"), released=released,
+    return dict(version=model.stem, released=released,
                 estimated_elo=manifest[model.stem]["estimated_elo"])
 
 
