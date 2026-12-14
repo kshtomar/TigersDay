@@ -21,7 +21,7 @@
     "fast_sims": null,
     "replay_buffer": 50000,
     "hardware": "latte",
-    "estimated_elo": 1050
+    "estimated_elo": 975
   },
   "v11": {
     "activation": "relu",
@@ -45,7 +45,7 @@
     "fast_sims": null,
     "replay_buffer": 50000,
     "hardware": "latte",
-    "estimated_elo": 1225
+    "estimated_elo": 1200
   },
   "v12beta": {
     "activation": "relu",
@@ -160,7 +160,7 @@
     "teachers": ["v13", "v14beta"],
     "replay_buffer": null,
     "hardware": "mac",
-    "estimated_elo": 1450
+    "estimated_elo": 1475
   },
   "v15": {
     "activation": "silu",
@@ -251,7 +251,7 @@
     "fast_sims": 0.2,
     "replay_buffer": 100000,
     "hardware": "kaggle",
-    "estimated_elo": 1500
+    "estimated_elo": 1475
   },
   "v17": {
     "activation": "silu",
@@ -271,7 +271,7 @@
     "fast_sims": 0.2,
     "replay_buffer": 100000,
     "hardware": "kaggle",
-    "estimated_elo": 1525
+    "estimated_elo": 1550
   },
   "v18": {
     "activation": "silu",
@@ -292,7 +292,7 @@
     "teachers": ["v16", "v17"],
     "replay_buffer": null,
     "hardware": "kaggle",
-    "estimated_elo": 1600
+    "estimated_elo": 1575
   },
   "v19beta": {
     "activation": "silu",
@@ -338,7 +338,7 @@
     "teachers": ["v19beta"],
     "replay_buffer": null,
     "hardware": "kaggle",
-    "estimated_elo": 1725
+    "estimated_elo": 1700
   },
   "v20beta": {
     "activation": "silu",
