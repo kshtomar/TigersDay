@@ -55,13 +55,9 @@
     --coast: #5B9BD5;
     --valid: #44cc44;
     --target: #55ddff;
-    --font-map: 'Game Baskerville', Baskerville, serif;
 
     --gold-glow: rgba(230, 170, 40, 0.7);
 
-    --font-heading: var(--font-map);
-    --font-body: var(--font-map);
-    --font-historic: var(--font-map);
     --card-title: 1.5rem;
 }
 
@@ -121,13 +117,12 @@ body {
         repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.2) 40px, rgba(0,0,0,0.2) 80px);
     color: var(--parchment);
     height: 100vh;
-    max-height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 6px 14px 10px;
-    font-family: var(--font-body);
+    font-family: 'Game Baskerville', Baskerville, serif;
     user-select: none;
 }
 
@@ -156,17 +151,13 @@ body {
 }
 
 .header-branding h1 {
-    font-family: var(--font-heading);
     font-size: clamp(2rem, 2.8vw, 2.5rem);
-    font-weight: 400;
     letter-spacing: -0.02em;
-    color: var(--parchment);
     text-shadow: 0 2px 8px rgba(0,0,0,0.8);
     line-height: 1.1;
 }
 
 .header-subtitle {
-    font-family: var(--font-historic);
     font-size: 0.8rem;
     font-style: italic;
     color: var(--text-muted);
@@ -205,16 +196,7 @@ body {
     width: auto;
     padding: 0 9px;
     border-radius: 3px;
-    font-family: var(--font-heading);
     font-size: 0.8rem;
-}
-
-.info-glyph {
-    font-family: var(--font-historic);
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--mysore-gold);
-    line-height: 1;
 }
 
 /* ==========================================================================
@@ -342,9 +324,9 @@ body {
     gap: 12px;
     padding: 8px 18px;
     flex-shrink: 0;
+    border-bottom: 1px solid var(--chrome-hover);
 }
 
-.learn-header { border-bottom: 1px solid var(--chrome-hover); }
 .learn-header nav { display: flex; align-items: center; gap: 8px; }
 #learn-progress { margin-left: 10px; color: #fff; }
 .learn-eyebrow { color: var(--text-muted); font-size: 0.9rem; }
@@ -404,7 +386,6 @@ ul.learn-sequence li span { grid-column: 1; }
 .watch-hand > .player-card { flex: 1 1 0; min-width: 0; }
 .watch-hand .card-name { font-size: 1rem; }
 .watch-hand .card-desc { font-size: 0.85rem; }
-.watch-hand .card-header-row { margin-bottom: 2px; }
 .watch-pointer { position: absolute; z-index: 10; color: #fff; font: 25px sans-serif; text-shadow: 0 2px 3px #000; transform: rotate(-115deg); transition: left 0.65s ease, top 0.65s ease; pointer-events: none; }
 .watch-pointer::after { content: ''; position: absolute; inset: -5px; border: 2px solid #fff; border-radius: 50%; animation: watchClick 1.6s ease-out infinite; }
 .watch-toolbar { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
@@ -547,7 +528,6 @@ ul.learn-sequence li span { grid-column: 1; }
 .faction-column {
     flex: 0 0 300px;
     height: 100%;
-    max-height: 100%;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -594,7 +574,7 @@ ul.learn-sequence li span { grid-column: 1; }
     border-color: var(--british-red-dark);
 }
 
-.player-card:hover:not(.card-activated):not(.used) {
+.player-card:hover:not(.used, .targeting-active) {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.8), 0 0 8px rgba(220, 180, 80, 0.4);
 }
@@ -610,7 +590,6 @@ ul.learn-sequence li span { grid-column: 1; }
     padding-right: 10px;
     background: var(--card-color);
     color: #fff;
-    font-family: var(--font-heading);
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 20px;
@@ -630,9 +609,7 @@ ul.learn-sequence li span { grid-column: 1; }
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-map);
     font-size: 2rem;
-    font-weight: 400;
     font-style: italic;
     line-height: 1;
     color: #fff;
@@ -659,17 +636,8 @@ ul.learn-sequence li span { grid-column: 1; }
     transform: scale(0.95);
 }
 
-.card-header-row {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding-right: 0;
-    margin-bottom: 2px;
-}
-
-
 .card-name {
-    font-family: var(--font-heading);
+    margin-bottom: 2px;
     font-size: var(--card-title);
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -678,7 +646,6 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 .card-desc {
-    font-family: var(--font-body);
     font-size: 1.125rem;
     font-style: italic;
     color: var(--ink-light);
@@ -686,37 +653,24 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 /* Activated / Used / Greyed-out Card State */
-.player-card.card-activated,
 .player-card.used {
     filter: grayscale(0.95) brightness(0.65);
     opacity: 0.45;
-    cursor: pointer;
-    transform: none;
     box-shadow: 0 1px 3px rgba(0,0,0,0.5);
-}
-
-/* Staged For Trade (Unactivated Card Selected) */
-.player-card.staged-trade {
-    border: 2px solid var(--mysore-gold) !important;
-    box-shadow: 0 0 14px var(--gold-glow), 0 3px 10px rgba(0,0,0,0.8) !important;
-    transform: translateY(-2px);
-    animation: goldPulse 1.5s infinite;
 }
 
 /* Valid Trade Target (Greyed-out card that can be reclaimed) */
 .player-card.valid-trade-target {
-    filter: grayscale(0.2) brightness(0.9) !important;
-    opacity: 0.9 !important;
-    border: 2px dashed var(--valid) !important;
-    box-shadow: 0 0 12px rgba(68, 204, 68, 0.7) !important;
-    cursor: pointer !important;
+    filter: grayscale(0.2) brightness(0.9);
+    opacity: 0.9;
+    border: 2px dashed var(--valid);
     animation: tradeTargetGlow 1.2s infinite alternate;
 }
 
 /* Card in Active Targeting Mode */
 .player-card.targeting-active {
-    border: 2px solid var(--target) !important;
-    box-shadow: 0 0 16px rgba(85, 221, 255, 0.8), 0 3px 10px rgba(0,0,0,0.9) !important;
+    border: 2px solid var(--target);
+    box-shadow: 0 0 16px rgba(85, 221, 255, 0.8), 0 3px 10px rgba(0,0,0,0.9);
     transform: translateY(-2px);
 }
 
@@ -733,7 +687,6 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 .intel-header {
-    font-family: var(--font-heading);
     font-size: 1rem;
     letter-spacing: 0.08em;
     color: var(--mysore-gold);
@@ -788,7 +741,6 @@ ul.learn-sequence li span { grid-column: 1; }
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-family: var(--font-heading);
     font-size: 0.8rem;
     font-weight: 700;
     color: #fff;
@@ -806,7 +758,6 @@ ul.learn-sequence li span { grid-column: 1; }
     align-items: center;
     gap: 6px;
     border-radius: 2px;
-    cursor: default;
     font-size: 0.8rem;
 }
 
@@ -815,13 +766,11 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 .engine-eval-square {
-    font-family: var(--font-heading);
     font-size: 0.8rem;
     font-weight: 700;
     padding: 1px 5px;
     border-radius: 2px;
     /* fixed, so the forecast steps line up under the move columns */
-    box-sizing: border-box;
     width: 46px;
     flex-shrink: 0;
     text-align: center;
@@ -862,7 +811,6 @@ ul.learn-sequence li span { grid-column: 1; }
     width: 11ch;
     /* Row spacing lives inside the steps, so the cursor never falls between rows */
     padding: 3px 0;
-    cursor: default;
 }
 
 .engine-discard {
@@ -916,8 +864,7 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 /* Forecast pies stand in for the pieces, but a hovered line step shows its own board */
-.forecast:not(.previewing) #node-layer [filter],
-.forecast:not(.previewing) #node-layer line,
+.forecast:not(.previewing) #node-layer .piece,
 .previewing #forecast-layer {
     display: none;
 }
@@ -939,7 +886,6 @@ ul.learn-sequence li span { grid-column: 1; }
 }
 
 .forecast-bar .engine-eval-square {
-    text-align: center;
     background: var(--chrome-hover);
 }
 
@@ -1006,7 +952,6 @@ ul.learn-sequence li span { grid-column: 1; }
     min-height: 0;
     min-width: 0;
     height: 100%;
-    max-height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1042,25 +987,130 @@ svg#board {
     aspect-ratio: 760 / 818;
 }
 
+.road {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    opacity: 0.7;
+}
+
 /* Node Groups & Interactive Styling */
 .node-group {
     cursor: pointer;
 }
 
-.node-group.selected-unit .sel-ring {
-    opacity: 1 !important;
-    stroke: var(--highlight) !important;
-    stroke-width: 3px !important;
+.space {
+    fill: #000;
+    stroke: var(--border);
+    stroke-width: 1.4;
+    stroke-opacity: 0.7;
+}
+
+.key .space {
+    stroke-width: 1.6;
+}
+
+.piece {
+    stroke-width: 1.2;
+    filter: url(#nshadow);
+}
+
+.piece.army {
+    fill: var(--british-red);
+    stroke: var(--british-red-light);
+}
+
+.piece.tired {
+    opacity: 0.55;
+}
+
+.piece.fort {
+    fill: var(--mysore-green);
+    stroke: var(--mysore-green-light);
+}
+
+.slash {
+    stroke: rgba(255,255,255,0.9);
+    stroke-width: 3;
+    stroke-linecap: round;
+    filter: none;
+}
+
+/* A thin stroke adds weight to small names without jumping to Baskerville Bold */
+.node-group text {
+    text-anchor: middle;
+    font-size: 19px;
+    fill: #000;
+    stroke: #000;
+    stroke-width: 0.35;
+    paint-order: stroke;
+}
+
+.key text {
+    font-weight: 700;
+    stroke: none;
+}
+
+.node-group text.halo {
+    fill: none;
+    stroke: var(--parchment);
+    stroke-width: 4;
+    stroke-linejoin: round;
+}
+
+.sel-ring, .target-glow-ring {
+    fill: none;
+    opacity: 0;
+}
+
+.sel-ring {
+    stroke: var(--highlight);
+    stroke-width: 3;
     filter: url(#goldGlow);
 }
 
+.selected-unit .sel-ring {
+    opacity: 1;
+}
+
 /* Direct Army Movement & Pulsing Map Targets */
-.node-group.valid-map-target {
+.target-glow-ring {
+    stroke: var(--highlight);
+    stroke-width: 3;
+}
+
+.valid-map-target {
     cursor: crosshair;
 }
 
-.node-group.valid-map-target circle.target-glow-ring {
+.valid-map-target .target-glow-ring {
+    opacity: 1;
     animation: targetPulse 1.2s infinite ease-in-out;
+}
+
+.battle-map-marker text {
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-size: 28px;
+    font-weight: 700;
+    fill: var(--mysore-green);
+}
+
+.battle-map-marker.british text {
+    fill: var(--british-red);
+}
+
+.battle-map-marker .icon {
+    font-size: 42px;
+    font-weight: 400;
+    filter: url(#nshadow);
+}
+
+.battle-map-marker .halo {
+    fill: none;
+    stroke: var(--chrome);
+    stroke-width: 3;
 }
 
 /* ==========================================================================
@@ -1078,7 +1128,6 @@ svg#board {
 .debug-console-header {
     display: flex;
     justify-content: space-between;
-    font-family: var(--font-heading);
     font-size: 0.68rem;
     color: var(--mysore-gold);
     border-bottom: 1px solid rgba(122, 92, 46, 0.4);
@@ -1089,7 +1138,6 @@ svg#board {
 .debug-move-list {
     max-height: 100px;
     overflow-y: auto;
-    font-family: var(--font-body);
     font-size: 0.72rem;
     color: var(--parchment-dark);
     line-height: 1.4;
@@ -1105,6 +1153,16 @@ svg#board {
 
 .move-entry:hover {
     background: rgba(232, 217, 176, 0.15);
+}
+
+.move-idx {
+    min-width: 30px;
+    color: var(--text-muted);
+}
+
+.move-type {
+    min-width: 130px;
+    color: var(--parchment);
 }
 
 /* ==========================================================================
@@ -1128,12 +1186,6 @@ svg#board {
     }
 }
 
-@keyframes goldPulse {
-    0% { box-shadow: 0 0 6px var(--gold-glow); }
-    50% { box-shadow: 0 0 16px rgba(255, 215, 60, 0.9); }
-    100% { box-shadow: 0 0 6px var(--gold-glow); }
-}
-
 @keyframes tradeTargetGlow {
     0% { box-shadow: 0 0 6px rgba(68, 204, 68, 0.5); }
     100% { box-shadow: 0 0 14px rgba(68, 204, 68, 0.95); }
@@ -1144,12 +1196,9 @@ svg#board {
     to { opacity: 1; transform: translateY(0); }
 }
 
-
 .hidden {
     display: none !important;
 }
-
-
 
 /* ==========================================================================
    11. RESPONSIVE FALLBACKS (Small screens / Mobile)
@@ -1160,7 +1209,6 @@ svg#board {
 @media (max-width: 1260px), (max-height: 520px) {
     body {
         height: 100dvh;
-        max-height: 100dvh;
     }
     .header-quote { display: none; }
     /* Takes over the hidden quote's job of pushing the buttons right */
@@ -1196,7 +1244,7 @@ svg#board {
         border-right: none;
         border-radius: 4px 0 0 4px;
         color: #fff;
-        font: 0.7rem var(--font-body);
+        font-size: 0.7rem;
         letter-spacing: 0.1em;
         writing-mode: vertical-rl;
         cursor: pointer;

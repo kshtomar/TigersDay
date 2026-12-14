@@ -1,7 +1,7 @@
 /**
  * The Tiger's Day – Anglo-Mysore Wars
  * 100% Client-Side WebAssembly Game Engine & P2P Multiplayer UX Controller
- * 
+ *
  * Direct Point-and-Click Engine Interface (Zero Server Dependencies / Zero Modals)
  */
 
@@ -17,38 +17,39 @@ const WARS = [
   ['Fourth War', '1798–1799']
 ];
 
-var NODES = {
-  Bombay:        { x: 66, y:  88,  owner:'british', armyType:'active',  key:true,  coast:true },
-  Hyderabad:     { x:500, y:  95,  owner:'british', armyType:'active',  key:true,  coast:false },
-  Madras:        { x:601, y: 297,  owner:'british', armyType:'active',  key:true,  coast:true },
-  Seringapatam:  { x:288, y: 416,  owner:'mysore',  armyType:'fort',    key:true,  coast:false },
-  Coimbatore:    { x:378, y: 546,  owner:'mysore',  armyType:'fort',    key:true,  coast:false },
-  Satara:        { x:220, y: 122,  owner:'empty',   armyType:'empty',   key:false, coast:false },
-  Poona:         { x:320, y:  75,   owner:'empty',   armyType:'empty',   key:false, coast:false },
-  Raichur:       { x:356, y: 191,  owner:'empty',   armyType:'empty',   key:false, coast:false },
-  Masulipatam:   { x:694, y: 155,  owner:'empty',   armyType:'empty',   key:false, coast:true },
-  Goa:           { x:102, y: 211,  owner:'empty',   armyType:'empty',   key:false, coast:true },
-  Darwar:        { x:215, y: 210,  owner:'mysore',  armyType:'fort',    key:false, coast:false },
-  Anantapur:     { x:464, y: 215,  owner:'empty',   armyType:'empty',   key:false, coast:false },
-  Chitaldoorg:   { x:282, y: 291,  owner:'mysore',  armyType:'fort',    key:false, coast:false },
-  Mangalore:     { x:164, y: 333,  owner:'mysore',  armyType:'fort',    key:false, coast:true },
-  Bangalore:     { x:380, y: 342,  owner:'mysore',  armyType:'fort',    key:false, coast:false },
-  Vellore:       { x:489, y: 331,  owner:'empty',   armyType:'empty',   key:false, coast:false },
-  'Mahé':        { x:244, y: 518,  owner:'mysore',  armyType:'fort',    key:false, coast:true },
-  Pondicherry:   { x:625, y: 432,  owner:'empty',   armyType:'empty',   key:false, coast:true },
-  Erode:         { x:458, y: 448,  owner:'mysore',  armyType:'fort',    key:false, coast:false },
-  Trichy:        { x:542, y: 545,  owner:'empty',   armyType:'empty',   key:false, coast:false },
-  Alwaye:        { x:344, y: 667,  owner:'mysore',  armyType:'empty',   key:false, coast:false },
-  Dindigul:      { x:468, y: 622,  owner:'empty',   armyType:'fort',    key:false, coast:false },
-  Ramnad:        { x:476, y: 735,  owner:'empty',   armyType:'empty',   key:false, coast:true },
-  Travancore:    { x:373, y: 805,  owner:'british', armyType:'active',  key:false, coast:true },
-  Ceylon:        { x:602, y: 753,  owner:'empty',   armyType:'empty',   key:false, coast:true  },
+const POS = {
+  Bombay:       [66, 88],
+  Hyderabad:    [500, 95],
+  Madras:       [601, 297],
+  Seringapatam: [288, 416],
+  Coimbatore:   [378, 546],
+  Satara:       [220, 122],
+  Poona:        [320, 75],
+  Raichur:      [356, 191],
+  Masulipatam:  [694, 155],
+  Goa:          [102, 211],
+  Darwar:       [215, 210],
+  Anantapur:    [464, 215],
+  Chitaldoorg:  [282, 291],
+  Mangalore:    [164, 333],
+  Bangalore:    [380, 342],
+  Vellore:      [489, 331],
+  'Mahé':       [244, 518],
+  Pondicherry:  [625, 432],
+  Erode:        [458, 448],
+  Trichy:       [542, 545],
+  Alwaye:       [344, 667],
+  Dindigul:     [468, 622],
+  Ramnad:       [476, 735],
+  Travancore:   [373, 805],
+  Ceylon:       [602, 753],
 };
+const isKey = name => TDConstants.KEYS[TDConstants.NODE_TO_IDX[name]] === 1;
 
 // Roads join a node at a face center (N/E/S/W), as on the physical board,
 // then follow Bezier control points traced from it
 const FACES = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
-const EDGES = [
+const ROADS = [
   ['Bombay', 'Satara', 'E', 'W', [105, 88, 137, 89, 149, 106, 159, 120, 193, 122]],
   ['Bombay', 'Goa', 'E', 'E', [115, 88, 137, 118, 140, 145, 141, 157, 139, 169, 136, 179, 133, 188, 126, 211]],
   ['Hyderabad', 'Raichur', 'W', 'N', [454, 95, 427, 102, 405, 115, 383, 129, 356, 153]],
@@ -94,23 +95,33 @@ const EDGES = [
   ['Travancore', 'Ceylon', 'E', 'S', [421, 805, 458, 802, 494, 798, 512, 797, 530, 795, 547, 789, 556, 787, 566, 786, 574, 783, 581, 780, 602, 775]]
 ];
 
-const BRITISH_CARD_DATA = [
-  { name: 'Wall Breach',      strength: 3, desc: 'Powerful' },
-  { name: 'Highlanders',      strength: 2, desc: 'Deploy a Fresh Army on Coast' },
-  { name: 'Royal Navy',       strength: 2, desc: 'Move an Army to any Coast' },
-  { name: 'Divide and Rule',  strength: 1, desc: 'Move a Fort not in a Key' },
-  { name: 'Force March',      strength: 1, desc: 'Move a Tired Army' },
-  { name: 'Princely States',  strength: 1, desc: 'Deploy a Tired Army in a Key' },
-];
+// Names and strengths come from the engine, the card text only lives here
+const CARD_TEXT = {
+  british: [
+    'Powerful',
+    'Deploy a Fresh Army on Coast',
+    'Move an Army to any Coast',
+    'Move a Fort not in a Key',
+    'Move a Tired Army',
+    'Deploy a Tired Army in a Key',
+  ],
+  mysore: [
+    'Powerful',
+    'Remove an Army not in a Key',
+    'Deploy a Fort next to a Fort',
+    'Flip a Fresh Army to Tired',
+    'British discard',
+    'Move a Fort from Coast to any',
+  ],
+};
+const deck = (names, text) => names.map((name, i) => ({ name, strength: TDConstants.CARD_VALUE[i], desc: text[i] }));
+const DECKS = {
+  british: deck(TDConstants.BRITISH_CARDS, CARD_TEXT.british),
+  mysore: deck(TDConstants.MYSORE_CARDS, CARD_TEXT.mysore),
+};
 
-const MYSORE_CARD_DATA = [
-  { name: 'Iron Rockets',     strength: 3, desc: 'Powerful' },
-  { name: 'Sepoy Mutiny',     strength: 2, desc: 'Remove an Army not in a Key' },
-  { name: 'French Alliance',  strength: 2, desc: 'Deploy a Fort next to a Fort' },
-  { name: 'Monsoon',          strength: 1, desc: 'Flip a Fresh Army to Tired' },
-  { name: 'Cavalry Raid',     strength: 1, desc: 'British discard' },
-  { name: 'Sea Trade',        strength: 1, desc: 'Move a Fort from Coast to any' },
-];
+const title = side => side[0].toUpperCase() + side.slice(1);
+const signed = value => (value > 0 ? '+' : '') + value.toFixed(2);
 
 // ==========================================================================
 // 2. RUNTIME STATE MACHINE & ENGINES
@@ -126,13 +137,14 @@ let firstWarPending = true;
 let tutorialStep = 0;
 let demoTimer = null;
 let currentMoves = [];                 // Array of { idx, type, desc }
-let selectedUnit = null;               // Selected territory string on map
-let activeSelection = null;            // Selected card name
+
+// Nodes clicked so far, the moves they can still lead to, each as the nodes it is clicked through,
+// and for a card, the used cards it can draw: { card, picked, paths: [{ nodes, idx }], draws: { card: idx } }
+let selection = null;
 
 let matchMode = "human_vs_ai";        // "human_vs_ai" | "human" | "p2p_multiplayer" | "ai_vs_ai"
 let humanPlayerSide = "british";       // "british" | "mysore"
 let players = { british: 'human', mysore: 'ai' };
-let currentEvalLoopState = null;
 
 let settings = {
   showEval: false,
@@ -149,381 +161,126 @@ const modelPath = `./alphatiger.onnx?v=${ALPHATIGER.version}-${ALPHATIGER.releas
 const evalSearch = new TDMCTS.SearchWorker(modelPath);
 const aiSearch = new TDMCTS.SearchWorker(modelPath);
 
-/**
- * Central state reset — clears ALL interactive UI state (unit selection,
- * card targeting highlights, trade staging) and refreshes the map + cards.
- */
-function clearAllInteractionState() {
-  selectedUnit = null;
-  activeSelection = null; // Replaces all card modes
+const findMove = (type, desc) => currentMoves.find(m => m.type === type && m.desc === desc);
+const movesOf = type => currentMoves.filter(m => m.type === type);
+const passMove = () => currentMoves.find(m => m.type.startsWith('Pass'));
+const restMove = () => selection && !selection.card && findMove('Tire', selection.picked[0]);
+
+function renderSelection() {
   refreshMapHighlights();
   renderAllCards();
   updateActionButtons();
+}
+
+function clearSelection() {
+  selection = null;
+  renderSelection();
+}
+
+function play(moveIdx) {
+  setDrawer('');
+  applyMove(moveIdx);
 }
 
 // ==========================================================================
 // 3. SVG MAP RENDERING & INITIALIZATION
 // ==========================================================================
 function faceCenter(name, face) {
-  const { x, y, key } = NODES[name];
-  const half = key ? 18 : 10;
+  const [x, y] = POS[name];
+  const half = isKey(name) ? 18 : 10;
   const [dx, dy] = FACES[face];
   return [x + dx * half, y + dy * half];
 }
 
 function renderEdges() {
-  const layer = document.getElementById('edge-layer');
-  if (!layer) return;
-  layer.innerHTML = '';
-  for (const edge of EDGES) {
-    const [aName, bName, aFace, bFace, controls] = edge;
-    const [ax, ay] = faceCenter(aName, aFace), [bx, by] = faceCenter(bName, bFace);
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', `M ${ax},${ay} C ${controls.join(' ')} ${bx},${by}`);
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', 'var(--border)');
-    path.setAttribute('stroke-width', '1.8');
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('opacity', '0.7');
-    layer.appendChild(path);
-  }
+  document.getElementById('edge-layer').innerHTML = ROADS.map(([a, b, aFace, bFace, controls]) =>
+    `<path class="road" d="M ${faceCenter(a, aFace)} C ${controls.join(' ')} ${faceCenter(b, bFace)}"/>`).join('');
 }
 
-window.renderNodes = function renderNodes(nodes = window.NODES, layer = document.getElementById('node-layer')) {
-  if (!layer) return;
-  layer.innerHTML = '';
-
-  for (const [name, data] of Object.entries(nodes)) {
-    const { x, y, owner, key, coast } = data;
-    const armyType = data.armyType || 'empty';
-
-    const g = document.createElementNS(SVG_NS, 'g');
-    g.setAttribute('class', 'node-group');
-    g.setAttribute('id', `node-group-${name.replace(/[^a-zA-Z0-9]/g, '_')}`);
-    g.setAttribute('transform', `translate(${x},${y})`);
-    g.dataset.name = name;
-    g.dataset.owner = owner;
-    g.dataset.armyType = armyType;
-    g.dataset.key = String(key);
-    g.dataset.coast = String(coast);
-
-    // Event listeners
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
-      handleNodeClick(name);
-    });
-
-    // Selection ring
-    const ring = document.createElementNS(SVG_NS, 'circle');
-    ring.setAttribute('class', 'sel-ring');
-    ring.setAttribute('r', key ? '24' : '18');
-    ring.setAttribute('fill', 'none');
-    ring.setAttribute('stroke', 'var(--mysore-gold)');
-    ring.setAttribute('stroke-width', '2.5');
-    ring.setAttribute('opacity', '0');
-    g.appendChild(ring);
-
-    // Glowing target pulse ring
-    const targetRing = document.createElementNS(SVG_NS, 'circle');
-    targetRing.setAttribute('class', 'target-glow-ring');
-    targetRing.setAttribute('r', '20');
-    targetRing.setAttribute('fill', 'none');
-    targetRing.setAttribute('stroke', 'var(--highlight)');
-    targetRing.setAttribute('stroke-width', '3');
-    targetRing.setAttribute('opacity', '0');
-    g.appendChild(targetRing);
-
-    // Territory shape
-    if (key) {
-      const sq = document.createElementNS(SVG_NS, 'rect');
-      sq.setAttribute('x', '-18');
-      sq.setAttribute('y', '-18');
-      sq.setAttribute('width', '36');
-      sq.setAttribute('height', '36');
-      sq.setAttribute('fill', '#000');
-      sq.setAttribute('stroke', 'var(--border)');
-      sq.setAttribute('stroke-width', '1.6');
-      sq.setAttribute('stroke-opacity', '0.7');
-      g.appendChild(sq);
-    } else {
-      const circ = document.createElementNS(SVG_NS, 'circle');
-      circ.setAttribute('r', '10');
-      circ.setAttribute('fill', '#000');
-      circ.setAttribute('stroke', 'var(--border)');
-      circ.setAttribute('stroke-width', '1.4');
-      circ.setAttribute('stroke-opacity', '0.7');
-      g.appendChild(circ);
-    }
-
-    // Unit overlay
-    if (armyType === 'fort') {
-      const p = document.createElementNS(SVG_NS, 'polygon');
-      p.setAttribute('points', '0,-22 22,0 0,22 -22,0');
-      p.setAttribute('fill', 'var(--mysore-green)');
-      p.setAttribute('stroke', 'var(--mysore-green-light)');
-      p.setAttribute('stroke-width', '1.2');
-      p.setAttribute('filter', 'url(#nshadow)');
-      g.appendChild(p);
-    } else if (armyType === 'active' || armyType === 'tired') {
-      const isTired = armyType === 'tired';
-      const opacity = isTired ? '0.55' : '1';
-
-      if (owner === 'british') {
-        const p = document.createElementNS(SVG_NS, 'rect');
-        p.setAttribute('x', '-18');
-        p.setAttribute('y', '-18');
-        p.setAttribute('width', '36');
-        p.setAttribute('height', '36');
-        p.setAttribute('fill', 'var(--british-red)');
-        p.setAttribute('stroke', 'var(--british-red-light)');
-        p.setAttribute('stroke-width', '1.2');
-        p.setAttribute('opacity', opacity);
-        p.setAttribute('filter', 'url(#nshadow)');
-        g.appendChild(p);
-      } else if (owner === 'mysore') {
-        const p = document.createElementNS(SVG_NS, 'polygon');
-        p.setAttribute('points', '0,-24 24,0 0,24 -24,0');
-        p.setAttribute('fill', 'var(--mysore-green)');
-        p.setAttribute('stroke', 'var(--mysore-green-light)');
-        p.setAttribute('stroke-width', '1.2');
-        p.setAttribute('opacity', opacity);
-        p.setAttribute('filter', 'url(#nshadow)');
-        g.appendChild(p);
-      }
-
-      if (isTired) {
-        const slash = document.createElementNS(SVG_NS, 'line');
-        slash.setAttribute('x1', '-13');
-        slash.setAttribute('y1', '-13');
-        slash.setAttribute('x2', '13');
-        slash.setAttribute('y2', '13');
-        slash.setAttribute('stroke', 'rgba(255,255,255,0.9)');
-        slash.setAttribute('stroke-width', '3');
-        slash.setAttribute('stroke-linecap', 'round');
-        g.appendChild(slash);
-      }
-    }
-
-    // Labels
-    const makeLabel = (isHalo) => {
-      const t = document.createElementNS(SVG_NS, 'text');
-      t.setAttribute('dy', key ? '-24' : '-20');
-      t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('font-family', 'var(--font-map)');
-      t.setAttribute('font-size', '19');
-      t.setAttribute('font-weight', key ? '700' : '400');
-      if (isHalo) {
-        t.setAttribute('stroke', 'var(--parchment)');
-        t.setAttribute('stroke-width', '4');
-        t.setAttribute('stroke-linejoin', 'round');
-        t.setAttribute('fill', 'none');
-        t.setAttribute('paint-order', 'stroke');
-      } else {
-        t.setAttribute('fill', '#000');
-        if (!key) {
-          // A thin stroke adds weight without jumping to Baskerville Bold.
-          t.setAttribute('stroke', '#000');
-          t.setAttribute('stroke-width', '0.35');
-          t.setAttribute('paint-order', 'stroke');
-        }
-      }
-      t.textContent = key ? name.toUpperCase() : name;
-      return t;
-    };
-    g.appendChild(makeLabel(true));
-    g.appendChild(makeLabel(false));
-
-    layer.appendChild(g);
-  }
-
-  if (layer.id === 'node-layer') refreshMapHighlights();
+const PIECES_SVG = {
+  fresh: '<rect class="piece army" x="-18" y="-18" width="36" height="36"/>',
+  tired: '<rect class="piece army tired" x="-18" y="-18" width="36" height="36"/>'
+    + '<line class="piece slash" x1="-13" y1="-13" x2="13" y2="13"/>',
+  fort: '<polygon class="piece fort" points="0,-22 22,0 0,22 -22,0"/>',
+  empty: ''
 };
 
-// Pieces of any position, leaving the live NODES untouched
-function boardNodes(uiState) {
-  return Object.fromEntries(uiState.nodes.map(node => [node.name, {
-    ...NODES[node.name], armyType: node.armyType === 'fresh' ? 'active' : node.armyType,
-    owner: node.armyType === 'fort' ? 'mysore' : node.armyType === 'empty' ? 'empty' : 'british'
-  }]));
+// nodes as the engine's ui_state lists them
+function renderNodes(nodes, layer = document.getElementById('node-layer')) {
+  layer.innerHTML = nodes.map(({ name, armyType }) => {
+    const [x, y] = POS[name];
+    const key = isKey(name);
+    const label = layer => `<text class="${layer}" dy="${key ? -24 : -20}">${key ? name.toUpperCase() : name}</text>`;
+    const space = key ? '<rect class="space" x="-18" y="-18" width="36" height="36"/>' : '<circle class="space" r="10"/>';
+    return `
+      <g class="node-group${key ? ' key' : ''}" data-name="${name}" transform="translate(${x},${y})">
+        <circle class="sel-ring" r="${key ? 24 : 18}"/>
+        <circle class="target-glow-ring" r="20"/>
+        ${space}
+        ${PIECES_SVG[armyType]}
+        ${label('halo')}
+        ${label('name')}
+      </g>
+    `;
+  }).join('');
 }
+
+document.getElementById('node-layer').addEventListener('click', e => {
+  const node = e.target.closest('.node-group');
+  if (node) handleNodeClick(node.dataset.name);
+});
 
 // ==========================================================================
 // 4. MAP HIGHLIGHTS & PULSE MANAGEMENT
 // ==========================================================================
-function clearMapHighlights() {
-  document.querySelectorAll('.node-group').forEach(el => {
-    el.classList.remove('selected-unit', 'valid-map-target');
-    const ring = el.querySelector('.sel-ring');
-    const glowRing = el.querySelector('.target-glow-ring');
-    if (ring) ring.setAttribute('opacity', '0');
-    if (glowRing) glowRing.setAttribute('opacity', '0');
-  });
+// Paths that still start with the nodes picked so far
+function reachable() {
+  const { picked, paths } = selection;
+  return paths.filter(p => p.nodes.length > picked.length && picked.every((node, i) => p.nodes[i] === node));
 }
 
 function refreshMapHighlights() {
-  clearMapHighlights();
-
-  if (selectedUnit) {
-    const el = getNodeElement(selectedUnit);
-    if (el) {
-      el.classList.add('selected-unit');
-      const ring = el.querySelector('.sel-ring');
-      if (ring) ring.setAttribute('opacity', '1');
-    }
-
-    const validDests = getValidMoveDestinations(selectedUnit);
-    validDests.forEach(destName => {
-      const destEl = getNodeElement(destName);
-      if (destEl) {
-        destEl.classList.add('valid-map-target');
-        const glowRing = destEl.querySelector('.target-glow-ring');
-        if (glowRing) glowRing.setAttribute('opacity', '1');
-      }
-    });
-  }
-
-  if (activeSelection) {
-    if (!activeSelection.isTwoStep) {
-      Object.keys(activeSelection.mapTargets).forEach(nodeName => {
-        const el = getNodeElement(nodeName);
-        if (el) {
-          el.classList.add('valid-map-target');
-          const glowRing = el.querySelector('.target-glow-ring');
-          if (glowRing) glowRing.setAttribute('opacity', '1');
-        }
-      });
-    } else {
-      if (activeSelection.step === 1) {
-        Object.keys(activeSelection.validSources).forEach(srcName => {
-          const el = getNodeElement(srcName);
-          if (el) {
-            el.classList.add('valid-map-target');
-            const glowRing = el.querySelector('.target-glow-ring');
-            if (glowRing) glowRing.setAttribute('opacity', '1');
-          }
-        });
-      } else if (activeSelection.step === 2 && activeSelection.sourceNode) {
-        const srcEl = getNodeElement(activeSelection.sourceNode);
-        if (srcEl) {
-          srcEl.classList.add('selected-unit');
-          const ring = srcEl.querySelector('.sel-ring');
-          if (ring) ring.setAttribute('opacity', '1');
-        }
-
-        const dests = activeSelection.validSources[activeSelection.sourceNode] || [];
-        dests.forEach(d => {
-          const destEl = getNodeElement(d.dest);
-          if (destEl) {
-            destEl.classList.add('valid-map-target');
-            const glowRing = destEl.querySelector('.target-glow-ring');
-            if (glowRing) glowRing.setAttribute('opacity', '1');
-          }
-        });
-      }
-    }
-  }
-}
-
-function getNodeElement(name) {
-  return document.getElementById(`node-group-${name.replace(/[^a-zA-Z0-9]/g, '_')}`);
-}
-
-function getValidMoveDestinations(sourceName) {
-  const dests = new Set();
-  const prefix = sourceName + " -> ";
-  currentMoves.forEach(m => {
-    if (m.type === 'Move' && m.desc.startsWith(prefix)) {
-      const dest = m.desc.substring(prefix.length).trim();
-      dests.add(dest);
-    }
+  const picked = selection?.picked.at(-1);
+  const targets = new Set(selection ? reachable().map(p => p.nodes[selection.picked.length]) : []);
+  document.querySelectorAll('#node-layer .node-group').forEach(el => {
+    el.classList.toggle('selected-unit', el.dataset.name === picked);
+    el.classList.toggle('valid-map-target', targets.has(el.dataset.name));
   });
-  return dests;
-}
-
-function getValidTwoStepDestinations(cardName, sourceName) {
-  const dests = new Set();
-  const prefix = sourceName + " -> ";
-  currentMoves.forEach(m => {
-    if (m.type === cardName && m.desc.startsWith(prefix)) {
-      const dest = m.desc.substring(prefix.length).trim();
-      dests.add(dest);
-    }
-  });
-  return dests;
 }
 
 // ==========================================================================
 // 5. DIRECT POINT-AND-CLICK MAP INTERACTIONS
 // ==========================================================================
-function handleNodeClick(nodeName) {
+function handleNodeClick(name) {
   if (isTurnBlockedForLocalPlayer()) return;
 
-  if (activeSelection) {
-    if (!activeSelection.isTwoStep) {
-      if (activeSelection.mapTargets[nodeName] !== undefined) {
-        const moveIdx = activeSelection.mapTargets[nodeName];
-        clearAllInteractionState();
-        window.applyMove(moveIdx);
-      }
-      return;
-    } 
-    
-    if (activeSelection.step === 1) {
-      if (activeSelection.validSources[nodeName]) {
-        activeSelection.sourceNode = nodeName;
-        activeSelection.step = 2;
-        refreshMapHighlights();
-      }
-      return;
-    } 
-    
-    if (activeSelection.step === 2) {
-      if (nodeName === activeSelection.sourceNode) {
-        activeSelection.sourceNode = null;
-        activeSelection.step = 1;
-        refreshMapHighlights();
-        return;
-      }
-
-      const dests = activeSelection.validSources[activeSelection.sourceNode] || [];
-      const destMove = dests.find(d => d.dest === nodeName);
-      
-      if (destMove) {
-        clearAllInteractionState();
-        window.applyMove(destMove.idx);
-      }
-      return;
-    }
-  }
-
-  if (selectedUnit === nodeName) {
-    selectedUnit = null;
-    refreshMapHighlights();
-    updateActionButtons();
+  // clicking the last pick takes it back
+  if (selection?.picked.at(-1) === name) {
+    selection.picked.pop();
+    if (!selection.card) selection = null;
+    renderSelection();
     return;
   }
 
-  if (selectedUnit !== null) {
-    const targetMoveStr = `${selectedUnit} -> ${nodeName}`;
-    const move = currentMoves.find(m => m.type === 'Move' && m.desc === targetMoveStr);
-
-    if (move) {
-      selectedUnit = null;
-      refreshMapHighlights();
-      updateActionButtons();
-      window.applyMove(move.idx);
-      return;
+  const path = selection && reachable().find(p => p.nodes[selection.picked.length] === name);
+  if (path) {
+    if (path.nodes.length === selection.picked.length + 1) {
+      play(path.idx);
+    } else {
+      selection.picked.push(name);
+      renderSelection();
     }
+    return;
   }
+  if (selection?.card) return;
 
-  const hasMoveMoves = currentMoves.some(m => m.type === 'Move' && m.desc.startsWith(nodeName + " -> "));
-  const hasTireMove = currentMoves.some(m => m.type === 'Tire' && m.desc === nodeName);
-
-  if (hasMoveMoves || hasTireMove) {
-    selectedUnit = nodeName;
-    refreshMapHighlights();
-    updateActionButtons();
-  }
+  // an army that can move or rest
+  const paths = movesOf('Move')
+    .map(m => ({ nodes: m.desc.split(' -> '), idx: m.idx }))
+    .filter(p => p.nodes[0] === name);
+  if (!paths.length && !findMove('Tire', name)) return;
+  selection = { card: null, picked: [name], paths, draws: {} };
+  renderSelection();
 }
 
 // ==========================================================================
@@ -533,160 +290,63 @@ function renderAllCards() {
   if (!lastUiState) return;
   renderCardDeck('mysore', lastUiState.mysore_cards);
   renderCardDeck('british', lastUiState.british_cards);
-
 }
 
-function renderCardDeck(faction, availArray) {
-  const container = document.getElementById(`${faction}-cards-list`);
-  if (!container) return;
-  container.innerHTML = '';
+function renderCardDeck(faction, avail) {
+  document.getElementById(`${faction}-cards-list`).innerHTML = DECKS[faction].map((card, i) => {
+    let state = '';
+    if (!avail[i]) state = selection?.draws[card.name] !== undefined ? 'used valid-trade-target' : 'used';
+    else if (selection?.card === card.name) state = 'targeting-active';
+    return `<div class="player-card ${faction}-card ${state}" data-index="${i}">
+      <div class="card-strength-seal" title="Commit +${card.strength} Combat Strength">${card.strength}</div>
+      <div class="card-name">${card.name}</div>
+      <div class="card-desc">${card.desc}</div>
+    </div>`;
+  }).join('');
+}
 
-  const cardDataList = faction === 'mysore' ? MYSORE_CARD_DATA : BRITISH_CARD_DATA;
-
-  cardDataList.forEach((card, index) => {
-    const isUsable = Boolean(availArray[index]);
-    const cardDiv = document.createElement('div');
-
-    let classNames = ['player-card', `${faction}-card`];
-    if (!isUsable) classNames.push('card-activated', 'used');
-
-    if (activeSelection && activeSelection.faction === faction && activeSelection.cardName === card.name) {
-      classNames.push('targeting-active');
-    }
-
-    if (activeSelection && activeSelection.faction === faction && !isUsable) {
-      if (activeSelection.tradeTargets && activeSelection.tradeTargets[card.name] !== undefined) {
-        classNames.push('valid-trade-target');
-      }
-    }
-
-    cardDiv.className = classNames.join(' ');
-
-    // Seal
-    const seal = document.createElement('div');
-    seal.className = 'card-strength-seal';
-    seal.textContent = card.strength;
-    seal.title = `Commit +${card.strength} Combat Strength`;
-    seal.addEventListener('click', (e) => {
-      e.stopPropagation();
-      handleCardStrengthClick(faction, index, card.name);
-    });
-    cardDiv.appendChild(seal);
-
-    // Header
-    const headerRow = document.createElement('div');
-    headerRow.className = 'card-header-row';
-    headerRow.innerHTML = `
-      <span class="card-name">${card.name}</span>
-    `;
-    cardDiv.appendChild(headerRow);
-
-    // Desc
-    const desc = document.createElement('div');
-    desc.className = 'card-desc';
-    desc.textContent = card.desc;
-    cardDiv.appendChild(desc);
-
-    cardDiv.addEventListener('click', (e) => {
-      e.stopPropagation();
-      handleCardBodyClick(faction, index, card.name, isUsable);
-    });
-
-    container.appendChild(cardDiv);
+for (const faction of Object.keys(DECKS)) {
+  document.getElementById(`${faction}-cards-list`).addEventListener('click', e => {
+    const card = e.target.closest('.player-card');
+    if (!card) return;
+    const { name } = DECKS[faction][card.dataset.index];
+    if (e.target.closest('.card-strength-seal')) handleCardStrengthClick(faction, name);
+    else handleCardBodyClick(name, lastUiState[`${faction}_cards`][card.dataset.index]);
   });
 }
 
-function handleCardStrengthClick(faction, index, cardName) {
+function handleCardStrengthClick(faction, name) {
   if (isTurnBlockedForLocalPlayer()) return;
-
-  const powerType = faction === 'mysore' ? 'Mysore Power' : 'British Power';
-  const move = currentMoves.find(m => m.type === powerType && m.desc === cardName);
-
-  if (!move) return;
-  setDrawer('');
-  window.applyMove(move.idx);
+  const move = findMove(`${title(faction)} Power`, name);
+  if (move) play(move.idx);
 }
 
-function handleCardBodyClick(faction, index, cardName, isUsable) {
+function handleCardBodyClick(name, usable) {
   if (isTurnBlockedForLocalPlayer()) return;
 
-  // 1. Resolve a Trade if clicking an exhausted card while a selection is active
-  if (!isUsable) {
-    if (activeSelection && activeSelection.tradeTargets && activeSelection.tradeTargets[cardName] !== undefined) {
-      const moveIdx = activeSelection.tradeTargets[cardName];
-      clearAllInteractionState();
-      setDrawer('');
-      window.applyMove(moveIdx);
-      return;
-    }
+  // a used card can be drawn by the selected card
+  if (!usable) {
+    if (selection?.draws[name] !== undefined) play(selection.draws[name]);
+    return;
+  }
+  if (selection?.card === name) {
+    clearSelection();
     return;
   }
 
-  // 2. Toggle off if clicking the same card
-  if (activeSelection && activeSelection.cardName === cardName) {
-    clearAllInteractionState();
+  const moves = movesOf(name);
+  // a card without a target, such as Cavalry Raid, plays at once
+  if (moves.length === 1 && moves[0].desc === '-') {
+    play(moves[0].idx);
     return;
   }
-
-  // 3. Generate Unified Selection Object
-  clearAllInteractionState(); 
-
-  const newSelection = {
-    cardName: cardName,
-    faction: faction,
-    mapTargets: {},      // Format: { "NodeName": moveIdx }
-    tradeTargets: {},    // Format: { "ExhaustedCardName": moveIdx }
-    validSources: {},    // Format: { "SourceName": [{ dest: "DestName", idx: moveIdx }] } (For 2-step)
-    isTwoStep: false,
-    step: 1,
-    sourceNode: null
-  };
-
-  // A. Scan for map targets (type: cardName)
-  const abilityMoves = currentMoves.filter(m => m.type === cardName);
-  const twoStepCards = ['Divide and Rule', 'Force March', 'Royal Navy', 'Sea Trade'];
-
-  if (abilityMoves.length > 0) {
-    // Immediate Execute (e.g., Cavalry Raid)
-    if (cardName === 'Cavalry Raid') { 
-      setDrawer('');
-      window.applyMove(abilityMoves[0].idx);
-      return;
-    }
-
-    if (twoStepCards.includes(cardName)) {
-      newSelection.isTwoStep = true;
-      abilityMoves.forEach(m => {
-        const [src, dest] = m.desc.split(' -> ');
-        if (!newSelection.validSources[src]) newSelection.validSources[src] = [];
-        newSelection.validSources[src].push({ dest: dest, idx: m.idx });
-      });
-    } else {
-      abilityMoves.forEach(m => {
-        newSelection.mapTargets[m.desc] = m.idx;
-      });
-    }
-  }
-
-  // B. Scan for trade targets (type: "Draw cardName")
-  const tradeType = `Draw ${cardName}`;
-  const tradeMoves = currentMoves.filter(m => m.type === tradeType);
-  tradeMoves.forEach(m => {
-    newSelection.tradeTargets[m.desc] = m.idx;
-  });
-
-  // Validate state
-  if (Object.keys(newSelection.mapTargets).length === 0 &&
-      Object.keys(newSelection.tradeTargets).length === 0 &&
-      Object.keys(newSelection.validSources).length === 0) return;
-
-  // 4. Mount the Unified State & Render
-  activeSelection = newSelection;
+  const draws = Object.fromEntries(movesOf(`Draw ${name}`).map(m => [m.desc, m.idx]));
+  selection = moves.length || Object.keys(draws).length
+    ? { card: name, picked: [], paths: moves.map(m => ({ nodes: m.desc.split(' -> '), idx: m.idx })), draws }
+    : null;
   // Map targets need the map, so get the drawer out of the way
-  if (abilityMoves.length > 0) setDrawer('');
-  renderAllCards();
-  refreshMapHighlights();
-  updateActionButtons();
+  if (moves.length) setDrawer('');
+  renderSelection();
 }
 
 // ==========================================================================
@@ -737,60 +397,35 @@ function updateTurnHeader(uiState, winner) {
 }
 
 function updateActionButtons() {
-  const hasPass = currentMoves.some(m => m.type === 'Pass Mysore' || m.type === 'Pass British');
-  document.getElementById('rest-btn').hidden = !currentMoves.some(m => m.type === 'Tire' && m.desc === selectedUnit);
-  document.getElementById('pass-btn').hidden = !hasPass || !!activeSelection;
+  document.getElementById('rest-btn').hidden = !restMove();
+  document.getElementById('pass-btn').hidden = !passMove() || !!selection?.card;
 }
 
 function handleRestClick() {
-  if (isTurnBlockedForLocalPlayer()) return;
-  if (!selectedUnit) return;
-  const tireMove = currentMoves.find(m => m.type === 'Tire' && m.desc === selectedUnit);
-  if (tireMove) {
-    clearAllInteractionState();
-    window.applyMove(tireMove.idx);
-  }
+  if (isTurnBlockedForLocalPlayer() || !restMove()) return;
+  applyMove(restMove().idx);
 }
 
 function handlePassClick() {
-  if (isTurnBlockedForLocalPlayer()) return;
-  const passMove = currentMoves.find(m => m.type === 'Pass Mysore' || m.type === 'Pass British');
-  if (passMove) {
-    clearAllInteractionState();
-    window.applyMove(passMove.idx);
-  }
+  if (isTurnBlockedForLocalPlayer() || !passMove()) return;
+  applyMove(passMove().idx);
+}
+
+function concede(side) {
+  const winner = side === 'british' ? -1 : 1;
+  showVictoryTransition(winner, `${side.toUpperCase()} RESIGNED`);
+  showGameOver(winner, `${title(side)} resigned`);
+  currentMoves = [];
+  clearSelection();
 }
 
 function handleResignClick() {
-  if (!currentGameState || getStateWinner(currentGameState) !== 0) return;
-
-  const confirmMsg = 'Are you sure you want to resign? This will concede the match.';
-  if (!confirm(confirmMsg)) return;
-
-  // Determine which side is resigning
-  const uiState = lastUiState;
-  let resigningSide = humanPlayerSide || 'british';
-
-  // In P2P multiplayer, notify opponent
+  if (getStateWinner(currentGameState) !== 0) return;
+  if (!confirm('Are you sure you want to resign? This will concede the match.')) return;
   if (matchMode === 'p2p_multiplayer') {
-    multiplayerManager.sendResign(resigningSide);
+    multiplayerManager.sendResign(humanPlayerSide);
   }
-
-  // Declare the opponent the winner
-  const winnerVal = resigningSide === 'british' ? -1 : 1;
-  showVictoryTransition(winnerVal, `${resigningSide.toUpperCase()} RESIGNED`);
-
-  // Update the turn header to show victory state
-  showGameOver(winnerVal, `${resigningSide[0].toUpperCase() + resigningSide.slice(1)} resigned`);
-
-  // Disable further interaction
-  currentMoves = [];
-  updateActionButtons();
-  clearAllInteractionState();
-}
-
-function handleCancelClick() {
-  clearAllInteractionState();
+  concede(humanPlayerSide);
 }
 
 // Logarithmic MCTS Simulations Slider (400 – 1,000,000)
@@ -816,11 +451,9 @@ function formatSimsLabel(val) {
 }
 
 function handleSimsSliderInput(sliderPos) {
-  const sims = simsSliderToValue(Number(sliderPos));
-  mctsSims = sims;
+  mctsSims = simsSliderToValue(Number(sliderPos));
   document.getElementById('mcts-sims-slider').style.setProperty('--fill', `${sliderPos}%`);
-  const label = document.getElementById('mcts-sims-label');
-  if (label) label.textContent = `${formatSimsLabel(sims)} sims`;
+  document.getElementById('mcts-sims-label').textContent = `${formatSimsLabel(mctsSims)} sims`;
 }
 
 // ==========================================================================
@@ -828,27 +461,14 @@ function handleSimsSliderInput(sliderPos) {
 // ==========================================================================
 function handleEvalToggle(enabled) {
   settings.showEval = enabled;
-  const panel = document.getElementById('eval-panel');
-  if (enabled) {
-    panel.classList.remove('hidden');
-    if (currentBitString) startProgressiveEval(currentBitString);
-  } else {
-    panel.classList.add('hidden');
-  }
+  document.getElementById('eval-panel').classList.toggle('hidden', !enabled);
+  if (enabled && currentBitString) startProgressiveEval(currentBitString);
   renderForecast();
 }
 
 function setEvalBar(score) {
-  const bar = document.getElementById('eval-bar-mysore');
-  const scoreLabel = document.getElementById('eval-bar-score');
-
-  if (!bar || !scoreLabel) return;
-
-  const mysorePercentage = (1 - score) / 2 * 100;
-  bar.style.width = `${mysorePercentage}%`;
-
-  const sign = score > 0 ? '+' : '';
-  scoreLabel.textContent = `${sign}${score.toFixed(2)}`;
+  document.getElementById('eval-bar-mysore').style.width = `${(1 - score) / 2 * 100}%`;
+  document.getElementById('eval-bar-score').textContent = signed(score);
 }
 
 // Lines from the latest search, and the position they start from
@@ -861,51 +481,39 @@ const COPIED_MS = 1000;
 
 async function startProgressiveEval(stateStr) {
   if (!settings.showEval || !currentGameState) return;
-  currentEvalLoopState = stateStr;
   const state = currentGameState;
   forecast.tree = [];
   forecast.given = {};
   renderForecast();
 
-  try {
-    const stale = () => stateStr !== currentBitString || !settings.showEval;
-    // stream like Stockfish, redrawing as the search deepens
-    const render = ({ score, lines, moves }) => {
-      setEvalBar(score);
-      forecast.tree = moves;
-      renderForecast();
-      if (lines.length === 0) return;
-      engineLines = { state, lines };
-      renderEngineLines();
-    };
-    render(await evalSearch.search(currentGameState, mctsSims, stale, render));
-  } catch (err) {
-    console.warn("Client eval error:", err);
-  }
+  const stale = () => stateStr !== currentBitString || !settings.showEval;
+  // stream like Stockfish, redrawing as the search deepens
+  const render = ({ score, lines, moves }) => {
+    setEvalBar(score);
+    forecast.tree = moves;
+    renderForecast();
+    if (lines.length === 0) return;
+    engineLines = { state, lines };
+    renderEngineLines();
+  };
+  render(await evalSearch.search(currentGameState, mctsSims, stale, render));
 }
 
 function renderEngineLines() {
-  const container = document.getElementById('engine-lines-container');
-  container.innerHTML = '';
-  engineLines.lines.forEach((item, line) => {
-    const evalVal = item.eval;
-    let evalStr = evalVal.toFixed(2);
-    if (evalVal > 0) evalStr = '+' + evalStr;
-    const squareClass = evalVal > 0.05 ? 'british-favored' : (evalVal < -0.05 ? 'mysore-favored' : 'neutral');
-
-    const lineDiv = document.createElement('div');
-    lineDiv.className = 'engine-line';
-    // steps sit in fixed columns, so a cursor at rest always means the same line and step
-    lineDiv.innerHTML = `
-      <span class="engine-eval-square ${squareClass}">${evalStr}</span>
-      <span class="engine-move">${item.names.map((name, step) => copiedStep?.line === line && copiedStep.step === step
-        ? `<span class="engine-step copied" data-line="${line}" data-step="${step}">copied</span>`
-        : `<span class="engine-step" data-line="${line}" data-step="${step}">${name}</span>`).join('')}${
-        item.discards.length ? `<span class="engine-step engine-discard" data-line="${line}" data-step="${item.moves.length - 1}">${item.discards.map(side => dieIcon(side)).join('')}</span>` : ''}</span>
+  // steps sit in fixed columns, so a cursor at rest always means the same line and step
+  document.getElementById('engine-lines-container').innerHTML = engineLines.lines.map((item, line) => {
+    const favored = item.eval > 0.05 ? 'british-favored' : item.eval < -0.05 ? 'mysore-favored' : 'neutral';
+    const steps = item.names.map((name, step) => copiedStep?.line === line && copiedStep.step === step
+      ? `<span class="engine-step copied" data-line="${line}" data-step="${step}">copied</span>`
+      : `<span class="engine-step" data-line="${line}" data-step="${step}">${name}</span>`).join('');
+    const discards = item.discards.length
+      ? `<span class="engine-step engine-discard" data-line="${line}" data-step="${item.moves.length - 1}">${item.discards.map(dieIcon).join('')}</span>` : '';
+    return `<div class="engine-line">
+      <span class="engine-eval-square ${favored}">${signed(item.eval)}</span>
+      <span class="engine-move">${steps}${discards}</span>
       <span class="engine-visits">(${item.visits}v)</span>
-    `;
-    container.appendChild(lineDiv);
-  });
+    </div>`;
+  }).join('');
   // lines move under a resting cursor as the search deepens
   if (hoveredStep) previewStep(hoveredStep);
 }
@@ -932,7 +540,7 @@ function previewStep(step) {
     return;
   }
   const data = TDEngine.generateGameData(lineState(step));
-  window.renderNodes(boardNodes(data.ui_state));
+  renderNodes(data.ui_state.nodes);
   renderCardDeck('mysore', data.ui_state.mysore_cards);
   renderCardDeck('british', data.ui_state.british_cards);
   // the last move leads into the line's random discards
@@ -959,7 +567,6 @@ function showLive() {
   document.body.classList.remove('previewing');
   document.querySelectorAll('.engine-step').forEach(el => el.classList.remove('previewed', 'ahead'));
   renderGame();
-  refreshMapHighlights();
 }
 
 const engineLinesBox = document.getElementById('engine-lines-container');
@@ -1116,7 +723,7 @@ function renderForecast() {
   if (!step) return;
   pies.forEach((pie, node) => {
     const name = TDConstants.INDEX_MAP[node];
-    const { x, y } = NODES[name];
+    const [x, y] = POS[name];
     const place = document.createElementNS(SVG_NS, 'g');
     place.setAttribute('transform', `translate(${x},${y})`);
     const g = document.createElementNS(SVG_NS, 'g');
@@ -1177,26 +784,17 @@ function renderForecast() {
 // ==========================================================================
 function handleDebugToggle(enabled) {
   settings.showDebugMoves = enabled;
-  const consoleEl = document.getElementById('debug-move-console');
-  if (enabled) {
-    consoleEl.classList.remove('hidden');
-    renderDebugMoveList();
-  } else {
-    consoleEl.classList.add('hidden');
-  }
+  document.getElementById('debug-move-console').classList.toggle('hidden', !enabled);
+  renderDebugMoveList();
 }
 
 function renderDebugMoveList() {
   if (!settings.showDebugMoves) return;
-  const list = document.getElementById('move-list');
-  const badge = document.getElementById('move-count-badge');
-  if (!list) return;
-
-  badge.textContent = currentMoves.length;
-  list.innerHTML = currentMoves.map(m => `
-    <div class="move-entry" onclick="window.applyMove(${m.idx})">
-      <span style="color:var(--text-muted); min-width:30px;">[${m.idx}]</span>
-      <strong style="color:var(--parchment); min-width:130px;">${m.type}</strong>
+  document.getElementById('move-count-badge').textContent = currentMoves.length;
+  document.getElementById('move-list').innerHTML = currentMoves.map(m => `
+    <div class="move-entry" onclick="applyMove(${m.idx})">
+      <span class="move-idx">[${m.idx}]</span>
+      <strong class="move-type">${m.type}</strong>
       <span>${m.desc}</span>
     </div>
   `).join('');
@@ -1219,52 +817,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     setDrawer('');
     // Escape closes open settings itself
-    if (!document.querySelector('#settings:popover-open')) handleCancelClick();
+    if (!document.querySelector('#settings:popover-open')) clearSelection();
   }
 });
 
 // ==========================================================================
 // 10. CLIENT-SIDE GAME ENGINE CONTROLLER
 // ==========================================================================
-function buildPlayerMap(mode, humanSide) {
-  if (mode === 'human') {
-    players = { british: 'human', mysore: 'human' };
-  } else if (mode === 'ai_vs_ai') {
-    players = { british: 'ai', mysore: 'ai' };
-  } else if (mode === 'p2p_multiplayer') {
-    const mySide = (multiplayerManager.mySide || 'british').toLowerCase();
-    players = {
-      british: mySide === 'british' ? 'human' : 'remote',
-      mysore: mySide === 'mysore' ? 'human' : 'remote'
-    };
-  } else {
-    const human = (humanSide || 'british').toLowerCase();
-    players = { british: 'ai', mysore: 'ai' };
-    players[human] = 'human';
-  }
+function buildPlayerMap() {
+  const other = { human_vs_ai: 'ai', human: 'human', p2p_multiplayer: 'remote', ai_vs_ai: 'ai' }[matchMode];
+  players = { british: other, mysore: other };
+  if (matchMode === 'ai_vs_ai') return;
+  const local = matchMode === 'p2p_multiplayer' ? multiplayerManager.mySide : humanPlayerSide;
+  players[local] = 'human';
 }
 
-function isCurrentSideAi(uiState) {
-  const whoToMove = (uiState.who_to_move || '').toLowerCase();
-  if (whoToMove.includes('british')) return players.british === 'ai';
-  if (whoToMove.includes('mysore')) return players.mysore === 'ai';
-  return false;
-}
+const sideToMove = uiState => stepSide(uiState.who_to_move).toLowerCase();
 
 function isTurnBlockedForLocalPlayer() {
-  if (tutorialOpen || warTimer !== null) return true;
-  if (!lastUiState) return true;
-  const whoToMove = (lastUiState.who_to_move || '').toLowerCase();
-  if (matchMode === 'p2p_multiplayer') {
-    if (whoToMove.includes('british')) return players.british !== 'human';
-    if (whoToMove.includes('mysore')) return players.mysore !== 'human';
-  } else if (matchMode === 'human_vs_ai') {
-    if (whoToMove.includes('british')) return players.british !== 'human';
-    if (whoToMove.includes('mysore')) return players.mysore !== 'human';
-  } else if (matchMode === 'ai_vs_ai') {
-    return true;
-  }
-  return false;
+  return tutorialOpen || warTimer !== null || !lastUiState || players[sideToMove(lastUiState)] !== 'human';
 }
 
 function renderTutorial() {
@@ -1343,7 +914,7 @@ function tutorialScenario(side, index) {
   state.set_node_fort(node.Mangalore);
   const uses = side === 'uses';
   const faction = uses || side === 'move' || side === 'battle' ? 'british' : side;
-  const card = (faction === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA)[side === 'battle' ? 0 : uses ? (index === 0 ? 1 : 0) : index];
+  const card = DECKS[faction][side === 'battle' ? 0 : uses ? (index === 0 ? 1 : 0) : index];
   state.to_move = faction === 'british' ? 2 : 1;
   let type = card.name;
   let target = 'Goa';
@@ -1370,7 +941,7 @@ function tutorialScenario(side, index) {
     state.set_node_fort(node.Darwar);
     state.attacker = node.Goa;
     state.defender = node.Darwar;
-    type = faction === 'british' ? 'British Power' : 'Mysore Power';
+    type = `${title(faction)} Power`;
     target = card.name;
   } else if (card.name === 'Royal Navy' || card.name === 'Divide and Rule') {
     if (card.name === 'Royal Navy') state.set_node_fresh_army(node.Darwar);
@@ -1397,26 +968,23 @@ function tutorialScenario(side, index) {
 
 function tutorialBoard(state, names) {
   const board = document.getElementById('board').cloneNode(true);
-  const layer = board.querySelector('#node-layer');
-  layer.removeAttribute('id');
-  window.renderNodes(boardNodes(TDEngine.generateGameData(state).ui_state), layer);
-  renderBattleMarker(TDEngine.generateGameData(state).ui_state, board.querySelector('#battle-layer'));
+  const { ui_state } = TDEngine.generateGameData(state);
+  renderNodes(ui_state.nodes, board.querySelector('#node-layer'));
+  renderBattleMarker(ui_state, board.querySelector('#battle-layer'));
   board.querySelector('defs').remove();
   board.removeAttribute('id');
   board.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-  const points = names.map(name => NODES[name]);
-  const x = Math.min(...points.map(p => p.x)) - 85;
-  const y = Math.min(...points.map(p => p.y)) - 65;
-  board.setAttribute('viewBox', `${x} ${y} ${Math.max(...points.map(p => p.x)) - x + 85} ${Math.max(...points.map(p => p.y)) - y + 65}`);
+  const points = names.map(name => POS[name]);
+  const x = Math.min(...points.map(p => p[0])) - 85;
+  const y = Math.min(...points.map(p => p[1])) - 65;
+  board.setAttribute('viewBox', `${x} ${y} ${Math.max(...points.map(p => p[0])) - x + 85} ${Math.max(...points.map(p => p[1])) - y + 65}`);
   board.classList.add('watch-board');
   return board;
 }
 
 function tutorialCard(card, side, used) {
-  const cards = side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA;
-  const clone = document.getElementById(`${side}-cards-list`).children[cards.indexOf(card)].cloneNode(true);
+  const clone = document.getElementById(`${side}-cards-list`).children[DECKS[side].indexOf(card)].cloneNode(true);
   clone.classList.toggle('used', used);
-  clone.classList.toggle('card-activated', used);
   clone.dataset.card = card.name;
   return clone;
 }
@@ -1424,12 +992,8 @@ function tutorialCard(card, side, used) {
 function tutorialHand(data, side) {
   const hand = document.createElement('div');
   hand.className = 'watch-opponent';
-  const label = document.createElement('span');
-  label.className = 'watch-hand-label';
-  label.textContent = `${side === 'british' ? 'British' : 'Mysore'} hand`;
-  hand.appendChild(label);
-  const cards = side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA;
-  cards.forEach((card, i) => hand.appendChild(tutorialCard(card, side, !data[`${side}_cards`][i])));
+  hand.innerHTML = `<span class="watch-hand-label">${title(side)} hand</span>`;
+  DECKS[side].forEach((card, i) => hand.appendChild(tutorialCard(card, side, !data[`${side}_cards`][i])));
   return hand;
 }
 
@@ -1467,12 +1031,11 @@ function playTutorialDemo(side, index) {
     const board = tutorialBoard(state, names);
     frame.querySelector('.watch-map').appendChild(board);
     const hand = frame.querySelector('.watch-hand');
-    const avail = faction === 'british' ? data.british_cards : data.mysore_cards;
-    const deck = faction === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA;
-    const cardEl = tutorialCard(card, faction, !avail[deck.indexOf(card)]);
+    const avail = data[`${faction}_cards`];
+    const cardEl = tutorialCard(card, faction, !avail[DECKS[faction].indexOf(card)]);
     hand.appendChild(cardEl);
     hand.hidden = mode === 'move' || mode === 'battle';
-    if (mode === 'draw') hand.appendChild(tutorialCard(BRITISH_CARD_DATA[4], faction, !avail[4]));
+    if (mode === 'draw') hand.appendChild(tutorialCard(DECKS.british[4], faction, !avail[4]));
     if (mode === 'battle' || card.name === 'Cavalry Raid') {
       frame.appendChild(tutorialHand(data, mode === 'battle' && index === 0 ? 'mysore' : 'british'));
     }
@@ -1485,9 +1048,8 @@ function playTutorialDemo(side, index) {
       const name = mode === 'move' ? names[step] : twoStep ? names[step === 1 ? 0 : 1] : move.desc;
       target = board.querySelector(`[data-name="${name}"]`);
       target.classList.add('valid-map-target');
-      target.querySelector('.target-glow-ring').setAttribute('opacity', '1');
       if ((twoStep && step === 2) || (mode === 'move' && step === 1)) {
-        board.querySelector(`[data-name="${names[0]}"] .sel-ring`).setAttribute('opacity', '1');
+        board.querySelector(`[data-name="${names[0]}"]`).classList.add('selected-unit');
       }
       if (mode !== 'move') cardEl.classList.add('targeting-active');
     }
@@ -1509,7 +1071,7 @@ function initTutorial() {
   document.getElementById('learn-model-info').textContent = `AlphaTiger ${ALPHATIGER.version} · Browser release: ${released} · Estimated Elo: ${ALPHATIGER.estimated_elo.toLocaleString('en-US')}`;
   for (const host of document.querySelectorAll('[data-demo]')) {
     const side = host.dataset.demo;
-    const choices = side === 'battle' ? ['British win / Mysore lose', 'Mysore win / British lose'] : side === 'uses' ? ['Card text', 'Draw', 'Strength'] : side === 'move' ? ['Move an army', 'Start battle'] : (side === 'british' ? BRITISH_CARD_DATA : MYSORE_CARD_DATA).map(card => card.name);
+    const choices = side === 'battle' ? ['British win / Mysore lose', 'Mysore win / British lose'] : side === 'uses' ? ['Card text', 'Draw', 'Strength'] : side === 'move' ? ['Move an army', 'Start battle'] : DECKS[side].map(card => card.name);
     host.innerHTML = `<div class="watch-choices">${choices.map((name, i) => `<button data-choice aria-pressed="false" onclick="playTutorialDemo('${side}', ${i})">${name}</button>`).join('')}</div><div class="watch-frame"></div><span class="watch-pointer" aria-hidden="true">➤</span><div class="watch-toolbar"><span class="watch-caption"></span><button class="watch-pause">Pause</button><button class="watch-replay">Replay</button></div>`;
   }
   // Share the live settings controls so choices persist when the tutorial closes.
@@ -1554,42 +1116,23 @@ function showVictoryTransition(winner, detail) {
 function scheduleAiMove() {
   clearTimeout(aiTimer);
   if (tutorialOpen || warTimer !== null || !lastUiState || getStateWinner(currentGameState) !== 0) return;
-  if (isCurrentSideAi(lastUiState)) {
+  if (players[sideToMove(lastUiState)] === 'ai') {
     const delay = players.british === 'ai' && players.mysore === 'ai' ? 600 : 250;
     aiTimer = setTimeout(triggerAiMove, delay);
   }
 }
 
-function handleLocalGameUpdate(data, announceWar = true) {
+// Shows a new live position, announcing a new war unless the position was loaded
+function showState(state, announceWar = true) {
+  const data = TDEngine.generateGameData(state);
   const previousTurn = lastUiState?.turn;
   const previousWinner = lastWinner;
+  currentGameState = state;
   lastWinner = data.winner;
-  clearAllInteractionState();
-
   currentBitString = data.state_str;
   lastUiState = data.ui_state;
-  currentMoves = data.moves || [];
-
-  if (data.ui_state && data.ui_state.nodes) {
-    data.ui_state.nodes.forEach(nodeData => {
-      const node = window.NODES[nodeData.name];
-      if (!node) return;
-
-      if (nodeData.armyType === 'fresh') {
-        node.armyType = 'active';
-        node.owner = 'british';
-      } else if (nodeData.armyType === 'tired') {
-        node.armyType = 'tired';
-        node.owner = 'british';
-      } else if (nodeData.armyType === 'fort') {
-        node.armyType = 'fort';
-        node.owner = 'mysore';
-      } else {
-        node.armyType = 'empty';
-        node.owner = 'empty';
-      }
-    });
-  }
+  currentMoves = data.moves;
+  selection = null;
 
   renderGame();
   renderDebugMoveList();
@@ -1611,201 +1154,111 @@ function handleLocalGameUpdate(data, announceWar = true) {
 }
 
 function renderGame() {
-  window.renderNodes();
+  renderNodes(lastUiState.nodes);
+  refreshMapHighlights();
   renderAllCards();
   updateTurnHeader(lastUiState, lastWinner);
 }
 
 async function triggerAiMove() {
-  if (tutorialOpen || warTimer !== null || !currentGameState || getStateWinner(currentGameState) !== 0) return;
+  if (tutorialOpen || warTimer !== null || getStateWinner(currentGameState) !== 0) return;
   const state = currentGameState;
   const track = document.getElementById('impulse-track');
   track.classList.add('thinking');
-
-  try {
-    const { bestMove } = await aiSearch.search(state, mctsSims, () => currentGameState !== state);
-
-    currentGameState = TDEngine.getNextState(currentGameState, bestMove);
-    currentGameState = TDEngine.resolveLuck(currentGameState);
-
-    const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-    track.classList.remove('thinking');
-    handleLocalGameUpdate(gameData);
-  } catch (err) {
-    console.error("AI execution error:", err);
-    track.classList.remove('thinking');
-  }
+  const { bestMove } = await aiSearch.search(state, mctsSims, () => currentGameState !== state);
+  track.classList.remove('thinking');
+  const next = TDEngine.getNextState(state, bestMove);
+  showState(TDEngine.resolveLuck(next));
 }
 
-window.applyMove = function(moveIdx) {
-  if (tutorialOpen || warTimer !== null || !currentGameState) return;
-
-  try {
-    currentGameState = TDEngine.getNextState(currentGameState, moveIdx);
-    const { finalState, trajectory } = TDEngine.resolveLuckWithTrajectory(currentGameState);
-    currentGameState = finalState;
-
-    if (matchMode === 'p2p_multiplayer') {
-      multiplayerManager.sendMove(moveIdx, trajectory, currentGameState.toString());
-    }
-
-    const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-    handleLocalGameUpdate(gameData);
-  } catch (err) {
-    console.error("Error applying move:", err);
+function applyMove(moveIdx) {
+  if (tutorialOpen || warTimer !== null) return;
+  const next = TDEngine.getNextState(currentGameState, moveIdx);
+  const { finalState, trajectory } = TDEngine.resolveLuckWithTrajectory(next);
+  if (matchMode === 'p2p_multiplayer') {
+    multiplayerManager.sendMove(moveIdx, trajectory, finalState.toString());
   }
-};
+  showState(finalState);
+}
 
 function initGame() {
   hideWarTransition();
   lastUiState = null;
   lastWinner = 0;
-  renderEdges();
-  window.renderNodes();
-
-  currentGameState = new GameState();
-  currentGameState.default_setup();
-  currentGameState = TDEngine.resolveLuck(currentGameState);
-
-  buildPlayerMap(matchMode, humanPlayerSide);
-
-  const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-  handleLocalGameUpdate(gameData);
+  buildPlayerMap();
+  const state = new GameState();
+  state.default_setup();
+  showState(TDEngine.resolveLuck(state));
 }
 
 // ==========================================================================
 // 11. GAME MODE & P2P MULTIPLAYER INTEGRATION
 // ==========================================================================
-function handleGameModeChange(newMode) {
-  matchMode = newMode;
-  const p2pPanel = document.getElementById('multiplayer-panel');
-  const humanSideRow = document.getElementById('human-side-row');
-
-  if (newMode === 'p2p_multiplayer') {
-    if (p2pPanel) p2pPanel.classList.remove('hidden');
-    if (humanSideRow) humanSideRow.classList.remove('hidden');
+function handleGameModeChange(mode) {
+  matchMode = mode;
+  const online = mode === 'p2p_multiplayer';
+  document.getElementById('multiplayer-panel').classList.toggle('hidden', !online);
+  document.getElementById('human-side-row').classList.toggle('hidden', !online && mode !== 'human_vs_ai');
+  if (online) {
     setupMultiplayerCallbacks();
   } else {
-    if (p2pPanel) p2pPanel.classList.add('hidden');
-    if (humanSideRow) {
-      if (newMode === 'human_vs_ai') humanSideRow.classList.remove('hidden');
-      else humanSideRow.classList.add('hidden');
-    }
     multiplayerManager.disconnect();
   }
-
-  buildPlayerMap(matchMode, humanPlayerSide);
   initGame();
 }
 
 function handleHumanSideChange(side) {
   humanPlayerSide = side;
   document.querySelectorAll('#human-side-row .side').forEach(b => b.setAttribute('aria-pressed', b.value === side));
-  buildPlayerMap(matchMode, humanPlayerSide);
   initGame();
 }
 
+const loadState = (str, announceWar) => showState(new GameState().read_str(str), announceWar);
+
 function setupMultiplayerCallbacks() {
-  const statusPill = document.getElementById('p2p-status-pill');
-
-  multiplayerManager.onStatusChange = ({ status, isHost, mySide, roomCode }) => {
-    if (statusPill) statusPill.textContent = status;
-
+  multiplayerManager.onStatusChange = ({ status }) => {
+    document.getElementById('p2p-status-pill').textContent = status;
     if (status === 'connected') {
-      buildPlayerMap('p2p_multiplayer', mySide);
+      buildPlayerMap();
       closeSettings();
     }
   };
-
-  multiplayerManager.onMoveReceived = (moveIdx, luckTrajectory, stateStr) => {
-    if (currentGameState) {
-      if (stateStr) {
-        try {
-          currentGameState = new GameState().read_str(stateStr);
-        } catch (e) {
-          currentGameState = TDEngine.getNextState(currentGameState, moveIdx);
-          currentGameState = TDEngine.applyLuckTrajectory(currentGameState, luckTrajectory);
-        }
-      } else {
-        currentGameState = TDEngine.getNextState(currentGameState, moveIdx);
-        currentGameState = TDEngine.applyLuckTrajectory(currentGameState, luckTrajectory);
-      }
-      const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-      handleLocalGameUpdate(gameData);
-    }
-  };
-
-  multiplayerManager.onStateSyncReceived = (stateStr) => {
-    if (stateStr && currentGameState) {
-      try {
-        currentGameState = new GameState().read_str(stateStr);
-        const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-        handleLocalGameUpdate(gameData);
-      } catch (e) {
-        console.warn("State sync parse error:", e);
-      }
-    }
-  };
-
-  multiplayerManager.onGameResetReceived = () => {
-    initGame();
-  };
-
-  multiplayerManager.onResignReceived = (resigningSide) => {
-    const winnerVal = resigningSide === 'british' ? -1 : 1;
-      showVictoryTransition(winnerVal, `${resigningSide.toUpperCase()} RESIGNED`);
-
-    showGameOver(winnerVal, `${resigningSide[0].toUpperCase() + resigningSide.slice(1)} resigned`);
-
-    currentMoves = [];
-    updateActionButtons();
-    clearAllInteractionState();
-  };
-
+  // a move arrives with the position it leads to
+  multiplayerManager.onMoveReceived = (moveIdx, luckTrajectory, stateStr) => loadState(stateStr);
+  multiplayerManager.onStateSyncReceived = loadState;
+  multiplayerManager.onGameResetReceived = initGame;
+  multiplayerManager.onResignReceived = concede;
   multiplayerManager.onError = console.error;
 }
 
 async function handleHostGameClick() {
   setupMultiplayerCallbacks();
-  const code = await multiplayerManager.hostGame(humanPlayerSide);
-  const box = document.getElementById('room-code-box');
-  const val = document.getElementById('room-code-val');
-  if (box && val) {
-    box.classList.remove('hidden');
-    val.textContent = code;
-  }
+  document.getElementById('room-code-val').textContent = await multiplayerManager.hostGame(humanPlayerSide);
+  document.getElementById('room-code-box').classList.remove('hidden');
 }
 
 async function handleJoinGameClick() {
   setupMultiplayerCallbacks();
-  const input = document.getElementById('join-room-input');
-  const code = input ? input.value.trim().toUpperCase() : '';
-  if (!code) return;
-  await multiplayerManager.joinGame(code);
+  const code = document.getElementById('join-room-input').value.trim().toUpperCase();
+  if (code) await multiplayerManager.joinGame(code);
 }
 
 function copyRoomCode() {
-  const val = document.getElementById('room-code-val');
-  if (!val) return;
-  navigator.clipboard.writeText(val.textContent);
+  navigator.clipboard.writeText(document.getElementById('room-code-val').textContent);
 }
 
 // ==========================================================================
 // 12. ZERO-POPUP STATE SAVE / LOAD & UTILITIES
 // ==========================================================================
 function saveBinaryState() {
-  if (!currentBitString) return;
   navigator.clipboard.writeText(currentBitString);
   closeSettings();
 }
 
 function loadBinaryState() {
-  const input = document.getElementById('binary-load-input');
-  const rawInput = input ? input.value.trim() : '';
-  if (!rawInput) return;
-  currentGameState = new GameState().read_str(rawInput);
-  const gameData = TDEngine.generateGameData(currentGameState, matchMode, humanPlayerSide);
-  handleLocalGameUpdate(gameData, false);
+  const str = document.getElementById('binary-load-input').value.trim();
+  if (!str) return;
+  loadState(str, false);
   closeSettings();
 }
 
@@ -1821,96 +1274,29 @@ function resetGamePrompt() {
 // 13. FLOATING TOOLTIPS & TOAST NOTIFICATIONS
 // ==========================================================================
 function renderBattleMarker(uiState, layer = document.getElementById('battle-layer')) {
-  if (!layer) return;
-  layer.innerHTML = '';
-
-  if (!uiState || uiState.attacker === 'None' || uiState.defender === 'None') return;
-
-  const attNode = window.NODES[uiState.attacker];
-  const defNode = window.NODES[uiState.defender];
-  if (!attNode || !defNode) return;
-
-  const mx = (attNode.x + defNode.x) / 2;
-  const my = (attNode.y + defNode.y) / 2;
-
-  const netVal = Math.abs(uiState.net_strength);
-  const textStr = `${netVal}`;
-
-  const battleColor = uiState.net_strength > 0 ? 'var(--british-red)' : 'var(--mysore-green)';
-
-  const g = document.createElementNS(SVG_NS, 'g');
-  g.setAttribute('transform', `translate(${mx},${my})`);
-  g.setAttribute('class', 'battle-map-marker'); 
-
-  const icon = document.createElementNS(SVG_NS, 'text');
-  icon.setAttribute('text-anchor', 'middle');
-  icon.setAttribute('dominant-baseline', 'central'); // Precise vertical centering
-  icon.setAttribute('font-size', '42'); // Larger icon as the text is centered *on* it
-  // Apply minor drop shadow filter defined in svg defs for overall pop
-  icon.setAttribute('filter', 'url(#nshadow)'); 
-  icon.textContent = '⚔️';
-  g.appendChild(icon);
-
-  const makeText = (isHalo) => {
-    const t = document.createElementNS(SVG_NS, 'text');
-    t.setAttribute('text-anchor', 'middle');
-    t.setAttribute('dominant-baseline', 'central'); // Align with icon center
-    t.setAttribute('font-family', 'var(--font-heading)'); // Keeping historic font
-    t.setAttribute('font-size', '28');
-    t.setAttribute('font-weight', '700');
-
-    if (isHalo) {
-      t.setAttribute('stroke', 'var(--chrome)'); 
-      t.setAttribute('stroke-width', '3');
-      t.setAttribute('fill', 'none');
-    } else {
-      t.setAttribute('fill', battleColor); 
-    }
-    t.textContent = textStr;
-    return t;
-  };
-
-  // Add halo first (bottom), then filled text (top)
-  g.appendChild(makeText(true)); 
-  g.appendChild(makeText(false)); 
-
-  layer.appendChild(g);
+  if (uiState.attacker === 'None') {
+    layer.innerHTML = '';
+    return;
+  }
+  const [ax, ay] = POS[uiState.attacker];
+  const [dx, dy] = POS[uiState.defender];
+  const strength = Math.abs(uiState.net_strength);
+  const side = uiState.net_strength > 0 ? 'british' : 'mysore';
+  layer.innerHTML = `
+    <g class="battle-map-marker ${side}" transform="translate(${(ax + dx) / 2},${(ay + dy) / 2})">
+      <text class="icon">⚔️</text>
+      <text class="halo">${strength}</text>
+      <text>${strength}</text>
+    </g>
+  `;
 }
 
-function syncUIStateOnLoad() {
-  // 1. Sync MCTS Simulations
-  const simsSlider = document.getElementById('mcts-sims-slider');
-  if (simsSlider && typeof handleSimsSliderInput === 'function') {
-    handleSimsSliderInput(simsSlider.value);
-  }
-
-  // 2. Sync Eval Toggle
-  const evalToggle = document.getElementById('eval-toggle-checkbox');
-  if (evalToggle && typeof handleEvalToggle === 'function') {
-    handleEvalToggle(evalToggle.checked);
-  }
-
-  // 3. Sync Debug Toggle
-  const debugToggle = document.getElementById('debug-toggle-checkbox');
-  if (debugToggle && typeof handleDebugToggle === 'function') {
-    handleDebugToggle(debugToggle.checked);
-  }
-
-  // 4. Sync Player Side
-  if (typeof handleHumanSideChange === 'function') {
-    handleHumanSideChange(humanPlayerSide);
-  }
-
-  // 5. Sync Game Mode
-  const modeSelect = document.getElementById('game-mode-select');
-  if (modeSelect && typeof handleGameModeChange === 'function') {
-    handleGameModeChange(modeSelect.value);
-  }
-}
-
-// Start game client on load
+// Start game client on load, with the controls as the browser restored them
 document.addEventListener('DOMContentLoaded', () => {
-  syncUIStateOnLoad();
-  initGame();
+  renderEdges();
+  handleSimsSliderInput(document.getElementById('mcts-sims-slider').value);
+  handleEvalToggle(document.getElementById('eval-toggle-checkbox').checked);
+  handleDebugToggle(document.getElementById('debug-toggle-checkbox').checked);
+  handleGameModeChange(document.getElementById('game-mode-select').value);
   initTutorial();
 });
