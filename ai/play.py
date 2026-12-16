@@ -38,6 +38,9 @@ def play(start, players, seed, cutoff):
     trees = [MCTS(player.model, depsilon=player.noise) for player in players]
     for tree in trees:
         tree.rng, tree.np_rng = rng, np_rng
+    # one player plays itself on one tree
+    if len(players) == 1:
+        players, trees = players * 2, trees * 2
 
     replay, positions = [], []
 
@@ -52,8 +55,7 @@ def play(start, players, seed, cutoff):
     state = roll(copy_from(start))
     while not (winner := get_state_winner(state)):
         side = int(state.to_move == 1)
-        # a single player plays itself on one tree
-        player, tree = players[side % len(players)], trees[side % len(trees)]
+        player, tree = players[side], trees[side]
         tree.update_root(state)
         full = rng.random() < player.full
         temperature = 1.0 if len(positions) < cutoff else 0.0
