@@ -8,6 +8,7 @@ from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger
+from ai.play import Player, play
 from ai.train import stage_end_game, stage_full_game, stage_mid_game
 from game.constants import MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
@@ -57,6 +58,26 @@ class AITests(unittest.TestCase):
                     np.testing.assert_allclose(np.asarray(a._priors), np.asarray(b._priors), atol=1e-6, rtol=1e-5)
                     np.testing.assert_array_equal(np.asarray(a._visits), np.asarray(b._visits))
                 stack.extend((a._children[i], b._children[i]) for i in slots)
+
+    def games(self):
+        torch.manual_seed(31)
+        player = Player(AlphaTiger().eval(), 20, full=0.5, noise=0.25)
+        random.seed(32)
+        np.random.seed(32)
+        for factory in (stage_full_game, stage_end_game):
+            start = factory()
+            # self-play, then a match between different networks
+            yield start, (player,)
+            yield start, (player, Player(AlphaTiger().eval(), 10))
+
+    def test_seed_repeats_game(self):
+        for start, players in self.games():
+            winner, replay, positions = play(start, players, 5, 8)
+            again, replayed, repeated = play(start, players, 5, 8)
+            self.assertEqual((winner, replay), (again, replayed))
+            np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
+            self.assertEqual([p.value for p in positions], [p.value for p in repeated])
+            self.assertNotEqual(replay, play(start, players, 6, 8)[1])
 
 
 if __name__ == "__main__":
