@@ -18,7 +18,7 @@ class AITests(unittest.TestCase):
     def setUpClass(cls):
         torch.set_num_threads(1)
 
-    def test_legal_policy_matches_full_fp32_normalization(self):
+    def test_c_softmax_matches_numpy(self):
         rng = np.random.default_rng(141)
         for scale in (0.05, 1, 100):
             for _ in range(100):
@@ -31,7 +31,7 @@ class AITests(unittest.TestCase):
                 np.testing.assert_array_equal(moves, np.flatnonzero(policy > 0))
                 np.testing.assert_allclose(priors, policy[moves], atol=1e-6, rtol=1e-5)
 
-    def test_native_tree_parity(self):
+    def test_native_search_matches_python(self):
         torch.manual_seed(74)
         model = AlphaTiger().eval()
         for factory, budget in ((stage_end_game, 800), (stage_mid_game, 800), (stage_full_game, 4000)):
