@@ -31,6 +31,8 @@ class Position:
 
 
 def play(start, players, seed, cutoff):
+    # one player plays itself, two play each other
+    assert len(players) in (1, 2)
     rng = random.Random(seed)
     np_rng = np.random.default_rng(seed)
     trees = [MCTS(player.model, depsilon=player.noise) for player in players]
