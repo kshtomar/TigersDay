@@ -31,6 +31,7 @@ if __name__ == "__main__":
         game,
         Extension("ai.native._policy", ["ai/native/_policy.pyx", "ai/native/policy.c"],
                   include_dirs=[*game.include_dirs, "ai/native"], depends=game.depends, extra_compile_args=["-O3"]),
+        # no fused multiply-add, so search arithmetic rounds exactly like Python
         Extension("ai.native._mcts", [str(native / "_mcts.py")],
                   include_dirs=game.include_dirs, depends=game.depends, extra_compile_args=["-O3", "-ffp-contract=off"]),
     ]

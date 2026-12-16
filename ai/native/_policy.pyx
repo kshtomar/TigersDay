@@ -1,4 +1,3 @@
-# cython: language_level=3
 """ai/mcts.py's mask_normalize over its C port in policy.c."""
 cimport numpy as cnp
 from libc.string cimport memcpy
