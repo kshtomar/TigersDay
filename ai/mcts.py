@@ -1,22 +1,55 @@
-import math
 from array import array
 import numpy as np
 import random
+import cython
 from game.constants import *
-import game.updater as Updater
-import game.engine as Engine
+
+# compiled by ai/build.py against the native game; plain Python uses the reference game
+if cython.compiled:
+    from cython.cimports.libc.math import log, sqrt
+    from cython.cimports.game.native._game import (
+        GameState, copy_from, get_legal_moves, get_luck_outcomes, get_next_state, get_state_winner)
+    from ai._policy import mask_normalize
+
+    # read the C struct directly
+    @cython.cfunc
+    @cython.inline
+    @cython.locals(state=GameState)
+    @cython.returns(cython.bint)
+    def is_luck(state):
+        return state.s.bluck or state.s.mluck
+
+    @cython.cfunc
+    @cython.inline
+    @cython.locals(state=GameState)
+    @cython.returns(cython.long)
+    def to_move(state):
+        return state.s.to_move
+else:
+    from math import log, sqrt
+    from game.engine import get_legal_moves
+    from game.updater import get_luck_outcomes, get_next_state, get_state_winner
+
+    def copy_from(state):
+        return state.copy()
+
+    def is_luck(state):
+        return state.is_luck
+
+    def to_move(state):
+        return state.to_move
+
+    def mask_normalize(logits, mask):
+        moves = np.flatnonzero(mask)
+        policy = logits[moves]
+        policy = np.exp(policy - policy.max())
+        policy = policy / policy.sum()
+        # filter nonzero moves in numpy for efficiency
+        positive = policy > 0
+        return moves[positive], policy[positive].astype(np.float64)
 
 # declare constant for typing in C
 NEG_INF = -np.inf
-
-def mask_normalize(logits, mask):
-    moves = np.flatnonzero(mask)
-    policy = logits[moves]
-    policy = np.exp(policy - policy.max())
-    policy = policy / policy.sum()
-    # filter nonzero moves in numpy for efficiency
-    positive = policy > 0
-    return moves[positive], policy[positive].astype(np.float64)
 
 def state_key(state):
     return state.vector.tobytes(), state.bluck, state.mluck
@@ -57,8 +90,6 @@ class MCTS:
         self.root = None
         # transposed positions share one node
         self.table = {}
-        self.legal_moves = Engine.get_legal_moves
-        self.winner = Updater.get_state_winner
         self.rng = random
         self.np_rng = np.random
 
@@ -73,12 +104,12 @@ class MCTS:
     def child(self, node, edge):
         child = node._children[edge]
         if child is None:
-            child = self.lookup(Updater.get_next_state(node.state, int(node._moves[edge])))
+            child = self.lookup(get_next_state(node.state, int(node._moves[edge])))
             node._children[edge] = child
         return child
 
     def expand_luck(self, node):
-        node._children = [self.lookup(outcome) for outcome in Updater.get_luck_outcomes(node.state)]
+        node._children = [self.lookup(outcome) for outcome in get_luck_outcomes(node.state)]
         node.is_expanded = True
         # offset for unbiased choice in round robin luck sampling
         node.luck_offset = int(self.rng.random() * len(node._children))
@@ -92,7 +123,7 @@ class MCTS:
         # only call search on decision nodes
 
         if self.root is None:
-            self.root = self.lookup(root_state.copy())
+            self.root = self.lookup(copy_from(root_state))
 
         # lazy generate dirichlet root noise
         noise = None
@@ -101,9 +132,9 @@ class MCTS:
             node = self.root
             path = []
 
-            while node.is_expanded or node.state.is_luck:
+            while node.is_expanded or is_luck(node.state):
                 # luck is slippery
-                if node.state.is_luck:
+                if is_luck(node.state):
                     # handle more luck ply
                     if not node.is_expanded:
                         self.expand_luck(node)
@@ -116,14 +147,14 @@ class MCTS:
                 path.append((node, edge))
                 node = self.child(node, edge)
 
-            reward = self.winner(node.state)
+            reward = get_state_winner(node.state)
             if reward != 0:
                 # skip expansion if this is a win
                 node.visit_count += 1
                 node.eval = reward
             else:
                 value, raw_logits = self.model.predict(node.state)
-                legal_mask = self.legal_moves(node.state)
+                legal_mask = get_legal_moves(node.state)
                 moves, priors = mask_normalize(raw_logits, legal_mask)
                 node.expand_decision(moves, priors)
                 node.visit_count = 1
@@ -147,7 +178,7 @@ class MCTS:
         for node, edge in reversed(path):
             node.visit_count += 1
             total, count = 0.0, 0
-            if node.state.is_luck:
+            if is_luck(node.state):
                 # outcomes are equally likely
                 for child in node._children:
                     if child.visit_count:
@@ -166,9 +197,9 @@ class MCTS:
         weight = self.depsilon if depsilon is None else depsilon
         best_score, best = NEG_INF, -1
         # calculate once for every child
-        puct = 1.25 + math.log((node.visit_count + self.ipuct) / self.ipuct)
-        visits_sqrt = math.sqrt(node.visit_count)
-        mysore = node.state.to_move == 1
+        puct = 1.25 + log((node.visit_count + self.ipuct) / self.ipuct)
+        visits_sqrt = sqrt(node.visit_count)
+        mysore = to_move(node.state) == 1
         parent_eval = node.eval
         for i in range(len(node._children)):
             child = node._children[i]
