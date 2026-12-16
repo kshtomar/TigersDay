@@ -93,7 +93,7 @@ class AITests(unittest.TestCase):
             alone, replayed, repeated = play(start, players, seed, cutoff)
             self.assertEqual((winner, replay), (alone, replayed))
             np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
-            # batched and single-position network calls round differently in the last bits
+            # traced batched calls and eager single-position calls round differently in the last bits
             np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
 
 
