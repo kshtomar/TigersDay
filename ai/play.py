@@ -37,16 +37,18 @@ def play(start, players, seed, cutoff):
     for tree in trees:
         tree.rng, tree.np_rng = rng, np_rng
 
-    state = copy_from(start)
     replay, positions = [], []
-    while True:
-        # the search also resolves luck before judging a winner
+
+    # the search also resolves luck before judging a winner
+    def roll(state):
         while state.is_luck:
             outcomes = get_luck_outcomes(state)
             replay.append(rng.randrange(len(outcomes)))
             state = outcomes[replay[-1]]
-        if winner := get_state_winner(state):
-            return winner, replay, positions
+        return state
+
+    state = roll(copy_from(start))
+    while not (winner := get_state_winner(state)):
         side = int(state.to_move == 1)
         # a single player plays itself on one tree
         player, tree = players[side % len(players)], trees[side % len(trees)]
@@ -60,4 +62,5 @@ def play(start, players, seed, cutoff):
             move, policy = tree.find_move(state, player.simulations // FAST, temperature, depsilon=0.0)
         positions.append(Position(state.vector.copy(), get_legal_moves(state), policy, tree.root.eval, full))
         replay.append(move)
-        state = get_next_state(state, move)
+        state = roll(get_next_state(state, move))
+    return winner, replay, positions
