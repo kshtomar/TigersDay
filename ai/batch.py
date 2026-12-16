@@ -34,8 +34,9 @@ def trace(network):
 
 @torch.inference_mode()
 def evaluate(network, vectors):
-    values, logits = network(torch.tensor(np.stack(vectors), dtype=torch.float32))
-    return [(value.item(), row.numpy()) for value, row in zip(values, logits)]
+    values, logits = network(torch.from_numpy(np.asarray(vectors, dtype=np.float32)))
+    # whole-batch conversions, not per row, which cost more than a tenth of the forward pass
+    return list(zip(values[:, 0].tolist(), logits.numpy()))
 
 
 def worker(conn, cpu):
