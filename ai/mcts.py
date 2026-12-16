@@ -4,12 +4,12 @@ import random
 import cython
 from game.constants import *
 
-# compiled by ai/build.py against the native game; plain Python uses the reference game
+# compiled by ai/native/build.py against the native game; plain Python uses the reference game
 if cython.compiled:
     from cython.cimports.libc.math import log, sqrt
     from cython.cimports.game.native._game import (
         GameState, copy_from, get_legal_moves, get_luck_outcomes, get_next_state, get_state_winner)
-    from ai._policy import mask_normalize
+    from ai.native._policy import mask_normalize
 
     # read the C struct directly
     @cython.cfunc

@@ -4,8 +4,8 @@ import unittest
 import numpy as np
 import torch
 
-from ai._mcts import MCTS as NativeMCTS
-from ai._policy import mask_normalize
+from ai.native._mcts import MCTS as NativeMCTS
+from ai.native._policy import mask_normalize
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger
 from ai.train import stage_end_game, stage_full_game, stage_mid_game
