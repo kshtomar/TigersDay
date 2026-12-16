@@ -1,11 +1,13 @@
 import random
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
+from ai.batch import pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger
 from ai.play import Player, play
@@ -61,23 +63,38 @@ class AITests(unittest.TestCase):
 
     def games(self):
         torch.manual_seed(31)
-        player = Player(AlphaTiger().eval(), 20, full=0.5, noise=0.25)
+        networks = [AlphaTiger().eval(), AlphaTiger().eval()]
+        player = Player(0, 20, full=0.5, noise=0.25)
         random.seed(32)
         np.random.seed(32)
-        for factory in (stage_full_game, stage_end_game):
-            start = factory()
-            # self-play, then a match between different networks
-            yield start, (player,)
-            yield start, (player, Player(AlphaTiger().eval(), 10))
+        starts = [stage_full_game(), stage_end_game()]
+        # self-play, then a match between different networks
+        return networks, [(start, players) for start in starts for players in ((player,), (player, Player(1, 10)))]
 
     def test_seed_repeats_game(self):
-        for start, players in self.games():
+        networks, games = self.games()
+        for start, players in games:
+            players = tuple(replace(player, model=networks[player.model]) for player in players)
             winner, replay, positions = play(start, players, 5, 8)
             again, replayed, repeated = play(start, players, 5, 8)
             self.assertEqual((winner, replay), (again, replayed))
             np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
             self.assertEqual([p.value for p in positions], [p.value for p in repeated])
             self.assertNotEqual(replay, play(start, players, 6, 8)[1])
+
+    def test_batch_matches_play(self):
+        networks, games = self.games()
+        jobs = [(start, players, seed, 8) for seed in (5, 6) for start, players in games]
+        # two workers each batch the evaluations of four concurrent games
+        with pool(2) as workers:
+            results = run(workers, networks, jobs)
+        for (start, players, seed, cutoff), (winner, replay, positions) in zip(jobs, results, strict=True):
+            players = tuple(replace(player, model=networks[player.model]) for player in players)
+            alone, replayed, repeated = play(start, players, seed, cutoff)
+            self.assertEqual((winner, replay), (alone, replayed))
+            np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
+            # batched and single-position network calls round differently in the last bits
+            np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
 
 
 if __name__ == "__main__":
