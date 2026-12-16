@@ -56,7 +56,7 @@ def play(start, players, seed, cutoff):
         player, tree = players[side % len(players)], trees[side % len(trees)]
         tree.update_root(state)
         full = rng.random() < player.full
-        temperature = float(len(positions) < cutoff)
+        temperature = 1.0 if len(positions) < cutoff else 0.0
         if full:
             move, policy = tree.find_move(state, player.simulations, temperature)
         else:
