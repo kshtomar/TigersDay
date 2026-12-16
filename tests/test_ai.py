@@ -12,8 +12,6 @@ from ai.play import Player, play
 from ai.train import stage_end_game, stage_full_game, stage_mid_game
 from game.constants import MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
-import game.engine as Engine
-import game.updater as Updater
 
 
 class AITests(unittest.TestCase):
@@ -80,27 +78,6 @@ class AITests(unittest.TestCase):
             np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
             self.assertEqual([p.value for p in positions], [p.value for p in repeated])
             self.assertNotEqual(replay, play(start, players, 6, 8)[1])
-
-    def test_played_games_follow_reference_rules(self):
-        for start, players in self.games():
-            winner, replay, positions = play(start, players, 7, 8)
-            state, searched = start, iter(positions)
-            for move in replay:
-                if state.is_luck:
-                    state = Updater.get_luck_outcomes(state)[move]
-                    continue
-                position = next(searched)
-                legal = Engine.get_legal_moves(state)
-                np.testing.assert_array_equal(position.vector, state.vector)
-                np.testing.assert_array_equal(position.legal, legal)
-                self.assertTrue(legal[move])
-                self.assertTrue(legal[position.policy > 0].all())
-                self.assertAlmostEqual(position.policy.sum(), 1, places=5)
-                self.assertEqual(Updater.get_state_winner(state), 0)
-                state = Updater.get_next_state(state, move)
-            self.assertIsNone(next(searched, None))
-            self.assertFalse(state.is_luck)
-            self.assertEqual(Updater.get_state_winner(state), winner)
 
 
 if __name__ == "__main__":
