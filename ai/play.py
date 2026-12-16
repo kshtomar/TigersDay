@@ -31,16 +31,9 @@ class Position:
 
 
 def play(start, players, seed, cutoff):
-    """Play from start with (british, mysore) players, sampling moves by visits for the first cutoff moves.
-
-    Return the winner, the replay of moves and luck outcome indices from start, and every searched position.
-    """
     rng = random.Random(seed)
     np_rng = np.random.default_rng(seed)
     trees = [MCTS(player.model, depsilon=player.noise) for player in players]
-    # one player on both sides searches one tree, as self-play
-    if players[0] is players[1]:
-        trees[1] = trees[0]
     for tree in trees:
         tree.rng, tree.np_rng = rng, np_rng
 
