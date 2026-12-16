@@ -1,10 +1,10 @@
-import math
+from math import log, sqrt
 from array import array
 import numpy as np
 import random
 from game.constants import *
-import game.updater as Updater
-import game.engine as Engine
+from game.engine import get_legal_moves
+from game.updater import get_luck_outcomes, get_next_state, get_state_winner
 
 # declare constant for typing in C
 NEG_INF = -np.inf
@@ -57,8 +57,6 @@ class MCTS:
         self.root = None
         # transposed positions share one node
         self.table = {}
-        self.legal_moves = Engine.get_legal_moves
-        self.winner = Updater.get_state_winner
         self.rng = random
         self.np_rng = np.random
 
@@ -73,12 +71,12 @@ class MCTS:
     def child(self, node, edge):
         child = node._children[edge]
         if child is None:
-            child = self.lookup(Updater.get_next_state(node.state, int(node._moves[edge])))
+            child = self.lookup(get_next_state(node.state, int(node._moves[edge])))
             node._children[edge] = child
         return child
 
     def expand_luck(self, node):
-        node._children = [self.lookup(outcome) for outcome in Updater.get_luck_outcomes(node.state)]
+        node._children = [self.lookup(outcome) for outcome in get_luck_outcomes(node.state)]
         node.is_expanded = True
         # offset for unbiased choice in round robin luck sampling
         node.luck_offset = int(self.rng.random() * len(node._children))
@@ -116,14 +114,14 @@ class MCTS:
                 path.append((node, edge))
                 node = self.child(node, edge)
 
-            reward = self.winner(node.state)
+            reward = get_state_winner(node.state)
             if reward != 0:
                 # skip expansion if this is a win
                 node.visit_count += 1
                 node.eval = reward
             else:
                 value, raw_logits = self.model.predict(node.state)
-                legal_mask = self.legal_moves(node.state)
+                legal_mask = get_legal_moves(node.state)
                 moves, priors = mask_normalize(raw_logits, legal_mask)
                 node.expand_decision(moves, priors)
                 node.visit_count = 1
@@ -166,8 +164,8 @@ class MCTS:
         weight = self.depsilon if depsilon is None else depsilon
         best_score, best = NEG_INF, -1
         # calculate once for every child
-        puct = 1.25 + math.log((node.visit_count + self.ipuct) / self.ipuct)
-        visits_sqrt = math.sqrt(node.visit_count)
+        puct = 1.25 + log((node.visit_count + self.ipuct) / self.ipuct)
+        visits_sqrt = sqrt(node.visit_count)
         mysore = node.state.to_move == 1
         parent_eval = node.eval
         for i in range(len(node._children)):
