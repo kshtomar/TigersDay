@@ -9,6 +9,7 @@ Logs cleared periodically
 ## Code Style
 
 Write minimal code
+Code says what it means
 Abstract when it makes the code cleaner
 Constants should not be CLI flags
 Single source of truth
@@ -42,6 +43,13 @@ Explain nonobvious functionality
 Keep variable names concise
 Abstract data layout behind names
 Good function name obviates docstring
+
+## Tests
+
+Few and broad
+Against invariant or reference
+Capture assumption not visible in code
+/tests per module
 
 ## Modules
 
