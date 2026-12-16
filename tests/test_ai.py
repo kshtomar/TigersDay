@@ -67,7 +67,7 @@ class AITests(unittest.TestCase):
         for factory in (stage_full_game, stage_end_game):
             start = factory()
             # self-play, then a match between different networks
-            yield start, (player, player)
+            yield start, (player,)
             yield start, (player, Player(AlphaTiger().eval(), 10))
 
     def test_seed_repeats_game(self):

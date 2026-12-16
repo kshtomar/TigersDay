@@ -48,7 +48,8 @@ def play(start, players, seed, cutoff):
         if winner := get_state_winner(state):
             return winner, replay, positions
         side = int(state.to_move == 1)
-        player, tree = players[side], trees[side]
+        # a single player plays itself on one tree
+        player, tree = players[side % len(players)], trees[side % len(trees)]
         # keeps the subtree searched before the moves since this tree last searched
         tree.update_root(state)
         full = rng.random() < player.full
