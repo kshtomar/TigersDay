@@ -10,6 +10,7 @@ from ai.mcts import MCTS
 from ai.neural import AlphaTiger
 from ai.train import stage_end_game, stage_full_game, stage_mid_game
 from game.constants import MOVE_VECTOR_LENGTH
+from game.native._game import copy_from
 
 
 class AITests(unittest.TestCase):
@@ -42,7 +43,7 @@ class AITests(unittest.TestCase):
             reference = MCTS(model).search(state, budget)
             random.seed(72)
             np.random.seed(72)
-            stack = [(reference, NativeMCTS(model).search(state, budget))]
+            stack = [(reference, NativeMCTS(model).search(copy_from(state), budget))]
             while stack:
                 a, b = stack.pop()
                 self.assertEqual(a.visit_count, b.visit_count)

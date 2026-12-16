@@ -7,12 +7,24 @@ from setuptools import Extension, setup
 
 from game.native.build import CYTHON_DIRECTIVES, game_extension
 
+# ai/mcts.py's imports, rebound to the native game, C math and the C policy normalization
+IMPORTS = {
+    "from math import log, sqrt": "from cython.cimports.libc.math import log, sqrt",
+    "from game.engine import get_legal_moves": "from cython.cimports.game.native._game import get_legal_moves",
+    "from game.updater import": "from cython.cimports.game.native._game import",
+    "\ndef state_key": "\nfrom ai.native._policy import mask_normalize\n\ndef state_key",
+}
+
 
 if __name__ == "__main__":
     native = Path("build/native/ai/native")
     native.mkdir(parents=True, exist_ok=True)
     # ai/mcts.py compiles as ai.native._mcts so the reference search stays importable
-    (native / "_mcts.py").write_text(Path("ai/mcts.py").read_text())
+    code = Path("ai/mcts.py").read_text()
+    for python, native_import in IMPORTS.items():
+        assert code.count(python) == 1, python
+        code = code.replace(python, native_import)
+    (native / "_mcts.py").write_text(code)
     (native / "_mcts.pxd").write_text(Path("ai/native/_mcts.pxd").read_text())
     game = game_extension()
     extensions = [
