@@ -54,7 +54,6 @@ def play(start, players, seed, cutoff):
         side = int(state.to_move == 1)
         # a single player plays itself on one tree
         player, tree = players[side % len(players)], trees[side % len(trees)]
-        # keeps the subtree searched before the moves since this tree last searched
         tree.update_root(state)
         full = rng.random() < player.full
         temperature = float(len(positions) < cutoff)
