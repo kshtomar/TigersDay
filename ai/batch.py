@@ -19,7 +19,7 @@ GAMES = 8
 
 @dataclass
 class Network:
-    # a shipped network, evaluated by its worker in batches
+    # stands in for a shipped network: predict pauses the game until its worker evaluates the batch
     name: str
 
     def predict(self, state):
@@ -40,7 +40,6 @@ def evaluate(network, vectors):
 
 
 def worker(conn, number):
-    # pin to one CPU where the OS allows it (Linux)
     if hasattr(os, "sched_setaffinity"):
         cpus = sorted(os.sched_getaffinity(0))
         os.sched_setaffinity(0, {cpus[number % len(cpus)]})
@@ -98,7 +97,7 @@ def pool(workers=os.cpu_count()):
         process.join()
 
 
-# jobs are play's arguments with each player's model a name in networks; results come back in job order
+# jobs are play's arguments, with each player's model a name in networks
 def run(pool, networks, jobs):
     queue = enumerate(jobs)
     for conn in pool:
