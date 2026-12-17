@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from ai.neural import AlphaTiger, ONNXAlphaTiger, adamw, load_checkpoint, save_checkpoint
 from ai.constants import DEFAULT_MODEL
 from ai.play import Player, play
-from ai.train import stage_full_game
+from ai.curriculum import stage_full_game
 from game.constants import MOVE_VECTOR_LENGTH
 
 LR = 2e-3

@@ -4,19 +4,15 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from math import ceil
-from typing import Callable
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-import game.updater as Updater
-import game.engine as Engine
-from game.constants import *
 from ai.batch import pool, run
+from ai.curriculum import CURRICULUM
 from ai.neural import AlphaTiger, adamw, save_checkpoint
-from ai.play import Player
-from game.state import GameState
+from ai.play import FAST, Player
 
 LR = 1e-3
 BATCH = 256
@@ -36,14 +32,6 @@ WORKERS = os.cpu_count()
 
 
 @dataclass
-class Stage:
-    start: Callable[[], GameState]
-    # Set temperature to 0 after this many moves
-    temperature_cutoff: int
-    games: int
-
-
-@dataclass
 class Sample:
     vector: np.ndarray
     legal: np.ndarray
@@ -52,91 +40,23 @@ class Sample:
     target: float
 
 
-def stage_full_game() -> GameState:
-    """Default setup position."""
-    state = GameState()
-    state.default_setup()
-    return state
-
-def stage_early_game() -> GameState:
-    """Handmade position after the opening of the game."""
-    state = GameState()
-    state.default_setup()
-    state.set_node_empty(random.randrange(NODES))
-    state = perturb_state(state, 3)
-    return state
-
-def stage_mid_game() -> GameState:
-    """Handmade position midway through the game."""
-    state = GameState()
-    for _ in range(random.randrange(5,7)):
-        state.set_node_fresh_army(random.randrange(NODES))
-    state.set_node_fort(NODE_TO_IDX["Seringapatam"])
-    state.set_node_fort(NODE_TO_IDX["Coimbatore"])
-    state.set_node_fort(NODE_TO_IDX["Erode"])
-    state.set_node_fort(NODE_TO_IDX["Mahé"])
-    for _ in range(random.randrange(2,5)):
-        state.set_node_fort(random.randrange(NODES))
-    state.set_node_fresh_army(random.randrange(NODES))
-    state.turn = 2
-    state = perturb_state(state, 3)
-    return state
-
-def stage_late_game() -> GameState:
-    """Handmade position late in the game."""
-    state = GameState()
-    for _ in range(random.randrange(4,7)):
-        state.set_node_fresh_army(random.randrange(NODES))
-    state.set_node_fort(NODE_TO_IDX["Seringapatam"])
-    state.set_node_fort(NODE_TO_IDX["Coimbatore"])
-    for _ in range(random.randrange(2,5)):
-        state.set_node_fort(random.randrange(NODES))
-    state.set_node_fresh_army(random.randrange(NODES))
-    state.turn = 3
-    state = perturb_state(state, 3)
-    return state
-
-def stage_end_game() -> GameState:
-    """Handmade position before the ending of the game."""
-    state = GameState()
-    for _ in range(random.randrange(6)):
-        state.set_node_fort(random.randrange(NODES))
-    for _ in range(random.randrange(6,8)):
-        state.set_node_fresh_army(random.randrange(NODES))
-    state.turn = 4
-    state = perturb_state(state, 3)
-    return state
-
-def perturb_state(state, depth):
-    for _ in range(depth):
-        if Updater.get_state_winner(state) != 0:
-            break
-
-        legal_mask = Engine.get_legal_moves(state)
-        state = Updater.get_next_state(state, np.random.choice(np.nonzero(legal_mask)[0]))
-        while state.is_luck:
-            outcomes = Updater.get_luck_outcomes(state)
-            state = random.choice(outcomes)
-    return state
-
-
-END = Stage(stage_end_game, 3, 80_000)
-LATE = Stage(stage_late_game, 6, 80_000)
-MID = Stage(stage_mid_game, 9, 80_000)
-EARLY = Stage(stage_early_game, 12, 80_000)
-FULL = Stage(stage_full_game, 12, 80_000)
-CURRICULUM = [END, LATE, MID, EARLY, FULL]
-
-
 # About 12% of positions, the best share at TRAIN_RATIO 8 and LR 1e-3 (SIMS_SWEEP_RESULTS.md)
 def buffer_size(curriculum):
     return sum(stage.games for stage in curriculum)
 
 
+# self-play compute: game turns × expected simulations per turn × games, summed over stages
+def simturns(curriculum):
+    total = 0
+    for stage in curriculum:
+        sims = PCR * stage.sims + (1 - PCR) * (stage.sims // FAST)
+        total += stage.turns * sims * stage.games
+    return total
+
+
 @dataclass
 class Progress:
     curriculum: list
-    sims: int
     seed: int
     buffer: deque
     # games in the next phase, sized from the last phase's positions per game
@@ -148,7 +68,7 @@ class Progress:
 
 
 def collect(conns, model, progress, stage, games):
-    player = Player("learner", progress.sims, full=PCR, noise=NOISE)
+    player = Player("learner", stage.sims, full=PCR, noise=NOISE)
     # runs never share a game seed while each plays fewer than 2**32 games
     first = progress.seed * 2**32 + progress.games
     jobs = [(stage.start(), (player,), seed, stage.temperature_cutoff) for seed in range(first, first + games)]
@@ -224,14 +144,14 @@ def loop(folder, model, optimizer, progress, workers, deadline):
 
 
 # past the deadline, in time.time() seconds, the run stops after its phase and hands off to folder/handoff.pt
-def train(folder, seed, curriculum=CURRICULUM, sims=100, workers=WORKERS, deadline=None):
+def train(folder, seed, curriculum=CURRICULUM, workers=WORKERS, deadline=None):
     assert buffer_size(curriculum) >= max(WARMUP, BATCH)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     model = AlphaTiger()
     # a run averages about 8 trained positions per game
-    progress = Progress(curriculum, sims, seed, deque(maxlen=buffer_size(curriculum)), PHASE // 8)
+    progress = Progress(curriculum, seed, deque(maxlen=buffer_size(curriculum)), PHASE // 8)
     loop(folder, model, adamw(model, LR), progress, workers, deadline)
 
 
