@@ -68,8 +68,7 @@ def worker(conn, cpu):
                 group = [(index, vector) for index, (owner, vector) in pending if owner == name]
                 if group:
                     evaluations = evaluate(network, [vector for _, vector in group])
-                    ready.extend((index, games[index].switch(evaluation))
-                                 for (index, _), evaluation in zip(group, evaluations))
+                    ready.extend((index, games[index].switch(evaluation)) for (index, _), evaluation in zip(group, evaluations))
         # the run's networks die here, so long runs never pile them up
         del networks
         gc.collect()
@@ -81,8 +80,7 @@ def pool(workers=os.cpu_count()):
     cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
     pairs = [context.Pipe() for _ in range(workers)]
     # Daemon workers die with the caller, so a crash needs no teardown
-    processes = [context.Process(target=worker, daemon=True, args=(child, cpus[i % len(cpus)] if cpus else None))
-                 for i, (_, child) in enumerate(pairs)]
+    processes = [context.Process(target=worker, daemon=True, args=(child, cpus[i % len(cpus)] if cpus else None)) for i, (_, child) in enumerate(pairs)]
     for process, (_, child) in zip(processes, pairs):
         process.start()
         # the worker owns its end, so its death reaches the caller as EOFError
