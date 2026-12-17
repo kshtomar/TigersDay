@@ -63,13 +63,13 @@ class AITests(unittest.TestCase):
 
     def games(self):
         torch.manual_seed(31)
-        networks = [AlphaTiger().eval(), AlphaTiger().eval()]
-        player = Player(0, 20, full=0.5, noise=0.25)
+        networks = {"first": AlphaTiger().eval(), "second": AlphaTiger().eval()}
+        player = Player("first", 20, full=0.5, noise=0.25)
         random.seed(32)
         np.random.seed(32)
         starts = [stage_full_game(), stage_end_game()]
         # self-play, then a match between different networks
-        return networks, [(start, players) for start in starts for players in ((player,), (player, Player(1, 10)))]
+        return networks, [(start, players) for start in starts for players in ((player,), (player, Player("second", 10)))]
 
     def test_seed_repeats_game(self):
         networks, games = self.games()
@@ -84,8 +84,8 @@ class AITests(unittest.TestCase):
 
     def test_batch_matches_play(self):
         networks, games = self.games()
-        jobs = [(start, players, seed, 8) for seed in (5, 6) for start, players in games]
-        # two workers each batch the evaluations of four concurrent games
+        jobs = [(start, players, seed, 8) for seed in (5, 6, 7, 8) for start, players in games]
+        # two workers each batch the evaluations of eight concurrent games
         with pool(2) as workers:
             results = run(workers, networks, jobs)
         for (start, players, seed, cutoff), (winner, replay, positions) in zip(jobs, results, strict=True):

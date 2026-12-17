@@ -20,10 +20,10 @@ GAMES = 8
 @dataclass
 class Network:
     # a shipped network, evaluated by its worker in batches
-    index: int
+    name: str
 
     def predict(self, state):
-        return getcurrent().parent.switch((self.index, state.vector))
+        return getcurrent().parent.switch((self.name, state.vector))
 
 
 # about 1.4x faster self-play than calling the network eagerly
@@ -48,7 +48,7 @@ def worker(conn, cpu):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = [trace(network) for network in networks]
+        networks = {name: trace(network) for name, network in networks.items()}
         jobs = conn.recv()
         games, ready = {}, []
         while jobs or games:
@@ -64,10 +64,10 @@ def worker(conn, cpu):
                     del games[index]
                 conn.send(done)
                 jobs = conn.recv()
-            for network in range(len(networks)):
-                group = [(index, vector) for index, (owner, vector) in pending if owner == network]
+            for name, network in networks.items():
+                group = [(index, vector) for index, (owner, vector) in pending if owner == name]
                 if group:
-                    evaluations = evaluate(networks[network], [vector for _, vector in group])
+                    evaluations = evaluate(network, [vector for _, vector in group])
                     ready.extend((index, games[index].switch(evaluation))
                                  for (index, _), evaluation in zip(group, evaluations))
         # the run's networks die here, so long runs never pile them up
@@ -76,7 +76,7 @@ def worker(conn, cpu):
 
 
 @contextmanager
-def pool(workers):
+def pool(workers=os.cpu_count()):
     context = get_context("spawn")
     cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
     pairs = [context.Pipe() for _ in range(workers)]
@@ -94,14 +94,13 @@ def pool(workers):
         process.join()
 
 
-# jobs are play's arguments with each player's model an index into networks; results come back in job order
+# jobs are play's arguments with each player's model a name in networks; results come back in job order
 def run(pool, networks, jobs):
     jobs = list(enumerate(jobs))
-    first = GAMES * len(pool)
-    queue = iter(jobs[first:])
-    for k, conn in enumerate(pool):
+    queue = iter(jobs)
+    for conn in pool:
         conn.send(networks)
-        conn.send(jobs[k:first:len(pool)])
+        conn.send(list(islice(queue, GAMES)))
     results = {}
     while len(results) < len(jobs):
         for conn in wait(pool):
