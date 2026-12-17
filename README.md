@@ -132,16 +132,15 @@ Open `http://localhost:8000`
 
 ## Training
 
-CUDA is faster than CPU is faster than MPS
-Training picks CUDA, then MPS, then CPU, so pass `--device cpu` on Apple Silicon
+Training runs on CPU: self-play in worker processes, then training steps in the main one
 
 1. Install dependencies
    ```bash
    pip install -r requirements-dev.txt
    ```
-2. Train, saving `checkpoints/final.pt`
+2. Train the current recipe, saving `checkpoints/final.pt`
    ```bash
-   python -m ai.train
+   python -c "from ai.train import train; train('checkpoints', seed=520100)"
    ```
 3. Save the weights as `ai/models/pt/vN.pt` and export to ONNX
    ```bash
