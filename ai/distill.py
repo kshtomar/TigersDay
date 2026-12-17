@@ -9,9 +9,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from ai.arena import play_match
 from ai.neural import AlphaTiger, ONNXAlphaTiger, adamw, load_checkpoint, save_checkpoint
 from ai.constants import DEFAULT_MODEL
+from ai.play import Player, play
+from ai.train import stage_full_game
 from game.constants import MOVE_VECTOR_LENGTH
 
 LR = 2e-3
@@ -73,9 +74,10 @@ def collect_games(models, count, sims, seed, offset=0):
             m_idx = game_id % 2
             b_idx = 1 - m_idx
 
-        winner, _, _, (pos, msk) = play_match(
-            models[m_idx], models[b_idx], sims, sims, seed=game_seed, record=True
-        )
+        players = (Player(models[b_idx], sims), Player(models[m_idx], sims))
+        winner, _, positions = play(stage_full_game(), players, game_seed, 6)
+        pos = np.array([position.vector for position in positions], dtype=np.float32)
+        msk = np.array([position.legal for position in positions])
         winner_model = models[m_idx if winner == -1 else b_idx]
 
         teacher_values, logits = evaluate_positions(winner_model, pos)
