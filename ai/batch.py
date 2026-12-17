@@ -71,8 +71,8 @@ def worker(conn, number):
                 batch = {index: vector for index, (owner, vector) in requests.items() if owner == name}
                 if batch:
                     values, logits = evaluate(network, list(batch.values()))
-                    for index, value, row in zip(batch, values, logits):
-                        handed[index] = games[index].switch((value, row))
+                    for index, value, raw_logits in zip(batch, values, logits):
+                        handed[index] = games[index].switch((value, raw_logits))
         # the run's networks die here, so long runs never pile them up
         del networks
         gc.collect()
