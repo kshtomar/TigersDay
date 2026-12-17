@@ -31,6 +31,8 @@ PCR = 0.25
 NOISE = 0.25
 # blend final outcome with root value to lower variance
 OUTCOME_WEIGHT = 0.75
+# one self-play worker per core
+WORKERS = os.cpu_count()
 
 
 @dataclass
@@ -222,7 +224,7 @@ def loop(folder, model, optimizer, progress, workers, deadline):
 
 
 # past the deadline, in time.time() seconds, the run stops after its phase and hands off to folder/handoff.pt
-def train(folder, seed, curriculum=CURRICULUM, sims=100, workers=os.cpu_count(), deadline=None):
+def train(folder, seed, curriculum=CURRICULUM, sims=100, workers=WORKERS, deadline=None):
     assert buffer_size(curriculum) >= max(WARMUP, BATCH)
     random.seed(seed)
     np.random.seed(seed)
@@ -233,7 +235,7 @@ def train(folder, seed, curriculum=CURRICULUM, sims=100, workers=os.cpu_count(),
     loop(folder, model, adamw(model, LR), progress, workers, deadline)
 
 
-def continue_from(handoff, workers=os.cpu_count(), deadline=None):
+def continue_from(handoff, workers=WORKERS, deadline=None):
     saved = torch.load(handoff, weights_only=False)
     os.remove(handoff)
     model = AlphaTiger()
