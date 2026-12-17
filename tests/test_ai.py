@@ -15,7 +15,7 @@ from ai.batch import pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger
 from ai.play import Player, play
-from ai.train import END, LATE, MID, EARLY, FULL_GAME, buffer_size, continue_from, train
+from ai.train import END, LATE, MID, EARLY, FULL, buffer_size, continue_from, train
 from ai.train import stage_end_game, stage_full_game, stage_mid_game
 from game.constants import MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
@@ -103,7 +103,7 @@ class AITests(unittest.TestCase):
 
 
 # a tiny run that still warms up, trains, crosses a stage and decays its LR
-TINY = [replace(END, games=12), replace(FULL_GAME, games=6)]
+TINY = [replace(END, games=12), replace(FULL, games=6)]
 
 
 def weights(folder):
@@ -136,7 +136,7 @@ class TrainTests(unittest.TestCase):
             self.assertSameNetwork(whole, parts)
 
     def test_buffer_holds_one_position_per_game(self):
-        stages = {"end": END, "late": LATE, "mid": MID, "early": EARLY, "full": FULL_GAME}
+        stages = {"end": END, "late": LATE, "mid": MID, "early": EARLY, "full": FULL}
         with open("ai/models/manifest.json") as file:
             manifest = json.load(file)
         # the runs trained at TRAIN_RATIO 8 and LR 1e-3

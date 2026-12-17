@@ -27,17 +27,17 @@ WARMUP = 1000
 # positions collected between training bursts
 PHASE = 4096
 # Fraction of moves using full MCTS searches
-FULL = 0.25
+PCR = 0.25
 NOISE = 0.25
 # blend final outcome with root value to lower variance
-OUTCOME = 0.75
+OUTCOME_WEIGHT = 0.75
 
 
 @dataclass
 class Stage:
     start: Callable[[], GameState]
     # Set temperature to 0 after this many moves
-    cutoff: int
+    temperature_cutoff: int
     games: int
 
 
@@ -122,8 +122,8 @@ END = Stage(stage_end_game, 3, 80_000)
 LATE = Stage(stage_late_game, 6, 80_000)
 MID = Stage(stage_mid_game, 9, 80_000)
 EARLY = Stage(stage_early_game, 12, 80_000)
-FULL_GAME = Stage(stage_full_game, 12, 80_000)
-CURRICULUM = [END, LATE, MID, EARLY, FULL_GAME]
+FULL = Stage(stage_full_game, 12, 80_000)
+CURRICULUM = [END, LATE, MID, EARLY, FULL]
 
 
 # About 12% of positions, the best share at TRAIN_RATIO 8 and LR 1e-3 (SIMS_SWEEP_RESULTS.md)
@@ -146,16 +146,16 @@ class Progress:
 
 
 def collect(conns, model, progress, stage, games):
-    player = Player("learner", progress.sims, full=FULL, noise=NOISE)
+    player = Player("learner", progress.sims, full=PCR, noise=NOISE)
     # runs never share a game seed while each plays fewer than 2**32 games
     first = progress.seed * 2**32 + progress.games
-    jobs = [(stage.start(), (player,), seed, stage.cutoff) for seed in range(first, first + games)]
+    jobs = [(stage.start(), (player,), seed, stage.temperature_cutoff) for seed in range(first, first + games)]
     samples = []
     for winner, _, positions in run(conns, {"learner": model}, jobs):
         for position in positions:
             # Train only on full searches
             if position.full:
-                target = OUTCOME * winner + (1 - OUTCOME) * position.value
+                target = OUTCOME_WEIGHT * winner + (1 - OUTCOME_WEIGHT) * position.value
                 samples.append(Sample(position.vector, position.legal, position.policy, target))
     return samples
 
