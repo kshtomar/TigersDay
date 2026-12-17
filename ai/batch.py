@@ -36,7 +36,7 @@ def trace(network):
 def evaluate(network, vectors):
     values, logits = network(torch.from_numpy(np.asarray(vectors, dtype=np.float32)))
     # whole-batch conversions, not per row, which cost more than a tenth of the forward pass
-    return list(zip(values[:, 0].tolist(), logits.numpy()))
+    return values[:, 0].tolist(), logits.numpy()
 
 
 def worker(conn, number):
@@ -52,25 +52,27 @@ def worker(conn, number):
     while (networks := conn.recv()) is not None:
         networks = {name: trace(network) for name, network in networks.items()}
         jobs = conn.recv()
-        games, ready = {}, []
+        # what each game handed back when it last paused: a request, or play's result once it ends
+        games, handed = {}, {}
         while jobs or games:
             for index, (start, players, seed, cutoff) in jobs:
-                games[index] = greenlet(play)
                 players = tuple(replace(player, model=Network(player.model)) for player in players)
-                ready.append((index, games[index].switch(start, players, seed, cutoff)))
-            done = [(index, result) for index, result in ready if games[index].dead]
-            pending = [(index, request) for index, request in ready if not games[index].dead]
-            jobs, ready = [], []
+                games[index] = greenlet(play)
+                handed[index] = games[index].switch(start, players, seed, cutoff)
+            done = {index: result for index, result in handed.items() if games[index].dead}
+            requests = {index: request for index, request in handed.items() if not games[index].dead}
+            jobs, handed = [], {}
             if done:
-                for index, _ in done:
+                for index in done:
                     del games[index]
                 conn.send(done)
                 jobs = conn.recv()
             for name, network in networks.items():
-                group = [(index, vector) for index, (owner, vector) in pending if owner == name]
-                if group:
-                    evaluations = evaluate(network, [vector for _, vector in group])
-                    ready.extend((index, games[index].switch(evaluation)) for (index, _), evaluation in zip(group, evaluations))
+                batch = {index: vector for index, (owner, vector) in requests.items() if owner == name}
+                if batch:
+                    values, logits = evaluate(network, list(batch.values()))
+                    for index, value, row in zip(batch, values, logits):
+                        handed[index] = games[index].switch((value, row))
         # the run's networks die here, so long runs never pile them up
         del networks
         gc.collect()
@@ -79,24 +81,26 @@ def worker(conn, number):
 @contextmanager
 def pool(workers=os.cpu_count()):
     context = get_context("spawn")
-    pairs = [context.Pipe() for _ in range(workers)]
-    # Daemon workers die with the caller, so a crash needs no teardown
-    processes = [context.Process(target=worker, daemon=True, args=(child, number)) for number, (_, child) in enumerate(pairs)]
-    for process, (_, child) in zip(processes, pairs):
+    conns, processes = [], []
+    for number in range(workers):
+        conn, child = context.Pipe()
+        # Daemon workers die with the caller, so a crash needs no teardown
+        process = context.Process(target=worker, daemon=True, args=(child, number))
         process.start()
         # the worker owns its end, so its death reaches the caller as EOFError
         child.close()
-    yield [parent for parent, _ in pairs]
-    for parent, _ in pairs:
-        parent.send(None)
+        conns.append(conn)
+        processes.append(process)
+    yield conns
+    for conn in conns:
+        conn.send(None)
     for process in processes:
         process.join()
 
 
 # jobs are play's arguments with each player's model a name in networks; results come back in job order
 def run(pool, networks, jobs):
-    jobs = list(enumerate(jobs))
-    queue = iter(jobs)
+    queue = enumerate(jobs)
     for conn in pool:
         conn.send(networks)
         conn.send(list(islice(queue, GAMES)))
