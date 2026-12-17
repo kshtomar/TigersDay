@@ -1,6 +1,10 @@
+import json
+import os
 import random
+import tempfile
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -11,7 +15,8 @@ from ai.batch import pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger
 from ai.play import Player, play
-from ai.train import stage_end_game, stage_full_game, stage_mid_game
+from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game, stage_mid_game
+from ai.train import buffer_size, continue_from, simturns, train
 from game.constants import MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
 
@@ -95,6 +100,49 @@ class AITests(unittest.TestCase):
             np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
             # traced batched calls and eager single-position calls round differently in the last bits
             np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
+
+
+# a tiny run that still warms up, trains, crosses a stage and decays its LR
+TINY = [replace(END, games=12, sims=10), replace(FULL, games=6, sims=10)]
+
+
+def weights(folder):
+    return torch.load(os.path.join(folder, "final.pt"), weights_only=False)["model_state_dict"]
+
+
+@patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16)
+class TrainTests(unittest.TestCase):
+    def assertSameNetwork(self, first, second):
+        for name, tensor in weights(first).items():
+            self.assertTrue(torch.equal(tensor, weights(second)[name]), name)
+
+    def test_seed_repeats_training(self):
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            train(first, 3, TINY, workers=1)
+            train(second, 3, TINY, workers=1)
+            self.assertSameNetwork(first, second)
+
+    def test_continue_repeats_training(self):
+        with tempfile.TemporaryDirectory() as whole, tempfile.TemporaryDirectory() as parts:
+            train(whole, 3, TINY, workers=1)
+            # a past deadline hands off after every phase
+            train(parts, 3, TINY, workers=1, deadline=0)
+            handoff = os.path.join(parts, "handoff.pt")
+            handoffs = 0
+            while os.path.exists(handoff):
+                continue_from(handoff, workers=1, deadline=0)
+                handoffs += 1
+            self.assertGreater(handoffs, 1)
+            self.assertSameNetwork(whole, parts)
+
+    def test_recorded_curricula_give_recorded_buffer_and_simturns(self):
+        with open("ai/models/manifest.json") as file:
+            manifest = json.load(file)
+        # the runs trained at TRAIN_RATIO 8 and LR 1e-3
+        for name in ("v21beta", "v22beta", "v23beta"):
+            curriculum = from_manifest(name)
+            self.assertEqual(buffer_size(curriculum), manifest[name]["replay_buffer"], name)
+            self.assertEqual(simturns(curriculum), manifest[name]["simturns"], name)
 
 
 if __name__ == "__main__":

@@ -78,7 +78,7 @@ def worker(conn, number):
 
 
 @contextmanager
-def pool(workers=os.cpu_count()):
+def pool(workers):
     context = get_context("spawn")
     conns, processes = [], []
     for number in range(workers):
