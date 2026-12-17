@@ -72,14 +72,15 @@ def collect(conns, model, progress, stage, games):
     # runs never share a game seed while each plays fewer than 2**32 games
     first = progress.seed * 2**32 + progress.games
     jobs = [(stage.start(), (player,), seed, stage.temperature_cutoff) for seed in range(first, first + games)]
-    samples = []
+    samples, wins = [], {1: 0, -1: 0}
     for winner, _, positions in run(conns, {"learner": model}, jobs):
+        wins[winner] += 1
         for position in positions:
             # Train only on full searches
             if position.full:
                 target = OUTCOME_WEIGHT * winner + (1 - OUTCOME_WEIGHT) * position.value
                 samples.append(Sample(position.vector, position.legal, position.policy, target))
-    return samples
+    return samples, wins
 
 
 def train_step(model, optimizer, batch):
@@ -100,16 +101,21 @@ def phase(conns, model, optimizer, progress):
     stage = progress.curriculum[progress.stage]
     games = min(progress.phase_games, stage.games - progress.stage_games)
     started = time.perf_counter()
-    samples = collect(conns, model, progress, stage, games)
+    samples, wins = collect(conns, model, progress, stage, games)
     rate = len(samples) / (time.perf_counter() - started)
-    print(f"{stage.start.__name__} | games {games} | positions {len(samples)} | positions/s {rate:.0f}", flush=True)
     progress.buffer.extend(samples)
     progress.games += games
     progress.phase_games = ceil(PHASE * games / len(samples))
     # Positions collected before the buffer is ready earn no credit or stage games, so warmup never ends in a burst
-    if len(progress.buffer) >= WARMUP:
+    ready = len(progress.buffer) >= WARMUP
+    if ready:
         progress.stage_games += games
         progress.credit += TRAIN_RATIO * len(samples)
+    played = f"games {progress.stage_games}/{stage.games} | british {wins[1]} | mysore {wins[-1]}"
+    buffer = f"{len(progress.buffer)}/{progress.buffer.maxlen}"
+    collected = f"positions {len(samples)} | positions/s {rate:.0f} | buffer {buffer}"
+    print(f"{stage.start.__name__} | {played} | {collected}", flush=True)
+    if ready:
         if progress.stage == len(progress.curriculum) - 1:
             # LR falls linearly to zero over the last stage, set at the phase's midpoint
             midpoint = progress.stage_games - games / 2
