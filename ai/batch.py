@@ -39,9 +39,11 @@ def evaluate(network, vectors):
     return list(zip(values[:, 0].tolist(), logits.numpy()))
 
 
-def worker(conn, cpu):
-    if cpu is not None:
-        os.sched_setaffinity(0, {cpu})
+def worker(conn, number):
+    # pin to one CPU where the OS allows it (Linux)
+    if hasattr(os, "sched_setaffinity"):
+        cpus = sorted(os.sched_getaffinity(0))
+        os.sched_setaffinity(0, {cpus[number % len(cpus)]})
     torch.set_num_threads(1)
     # Trained weights decay into subnormals, which are ~10x slower on x86
     torch.set_flush_denormal(True)
@@ -77,10 +79,9 @@ def worker(conn, cpu):
 @contextmanager
 def pool(workers=os.cpu_count()):
     context = get_context("spawn")
-    cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
     pairs = [context.Pipe() for _ in range(workers)]
     # Daemon workers die with the caller, so a crash needs no teardown
-    processes = [context.Process(target=worker, daemon=True, args=(child, cpus[i % len(cpus)] if cpus else None)) for i, (_, child) in enumerate(pairs)]
+    processes = [context.Process(target=worker, daemon=True, args=(child, number)) for number, (_, child) in enumerate(pairs)]
     for process, (_, child) in zip(processes, pairs):
         process.start()
         # the worker owns its end, so its death reaches the caller as EOFError
