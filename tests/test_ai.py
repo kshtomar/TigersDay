@@ -112,7 +112,7 @@ class AITests(unittest.TestCase):
         vectors = torch.randn(3, GAME_VECTOR_LENGTH)
         expected = BatchMean()(vectors)
         for network in (BatchMean(), export(BatchMean())):
-            for played, value in zip(playable(shippable(network))(vectors), expected, strict=True):
+            for played, value in zip(playable("batch mean", shippable(network))(vectors), expected, strict=True):
                 torch.testing.assert_close(played, value)
 
 

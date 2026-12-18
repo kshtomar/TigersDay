@@ -48,13 +48,14 @@ def reads_sizes(program):
 
 
 # exporting the learner each run also fails its first phase, not its last, if it cannot be saved
-def playable(shipped):
+def playable(name, shipped):
     if isinstance(shipped, bytes):
         program = torch.export.load(io.BytesIO(shipped)).module()
     else:
         program = export(shipped).module()
     # the tracer silently bakes in the example's size wherever a program reads one
     if reads_sizes(program):
+        print(f"{name} reads its batch size, so it plays untraced, about 2x slower", flush=True)
         return program
     return traced(program)
 
@@ -76,7 +77,7 @@ def worker(conn, number):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = {name: playable(network) for name, network in networks.items()}
+        networks = {name: playable(name, network) for name, network in networks.items()}
         jobs = conn.recv()
         # what each game handed back when it last paused: a request, or play's result once it ends
         games, handed = {}, {}
