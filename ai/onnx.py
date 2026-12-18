@@ -1,7 +1,6 @@
 import argparse
-from pathlib import Path
 import torch
-from ai.neural import AlphaTiger, MANIFEST, load_checkpoint
+from ai.neural import AlphaTiger
 from game.constants import GAME_VECTOR_LENGTH
 
 
@@ -9,9 +8,9 @@ def export_model(tiger_path: str, onnx_path: str):
     print(f"Loading weights from {tiger_path}...")
 
     # Use the latest architecture
-    config = MANIFEST.get(Path(tiger_path).stem, {})
-    model = AlphaTiger(use_factorization=config.get('factorized', True))
-    load_checkpoint(model, None, tiger_path)
+    model = AlphaTiger()
+    checkpoint = torch.load(tiger_path, map_location="cpu", weights_only=False)
+    model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
     # Trained weights decay into subnormals, which are ~10x slower on x86
     with torch.no_grad():

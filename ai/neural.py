@@ -1,6 +1,5 @@
 import os
 import json
-from pathlib import Path
 import numpy as np
 from game.constants import *
 from ai.constants import DEFAULT_MODEL
@@ -152,19 +151,3 @@ def save_checkpoint(model, optimizer, iteration, path):
 def export(network):
     batch = torch.export.Dim("batch")
     return torch.export.export(network.eval(), (torch.zeros(2, GAME_VECTOR_LENGTH),), dynamic_shapes=({0: batch},))
-
-
-def load_checkpoint(model, optimizer, path):
-    checkpoint = torch.load(path, map_location=torch.device('cpu'), weights_only=False)
-    state_dict = checkpoint.get('model_state_dict', checkpoint)
-    meta = MANIFEST.get(Path(path).stem, {})
-    resolved_activation = meta.get('activation') or checkpoint.get('model_config', {}).get('activation')
-    if resolved_activation:
-        model.set_activation(resolved_activation)
-    # Older checkpoints stored the intermediate factorization maps.
-    for key in ('base_idx_map', 'rn_src_idx', 'rn_dest_idx', 'st_src_idx', 'st_dest_idx'):
-        state_dict.pop(key, None)
-    model.load_state_dict(state_dict)
-    if optimizer is not None:
-        optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-    return checkpoint.get('iteration', 0)

@@ -9,7 +9,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from ai.neural import AlphaTiger, ONNXAlphaTiger, adamw, load_checkpoint, save_checkpoint
+from ai.neural import AlphaTiger, ONNXAlphaTiger, adamw, save_checkpoint
 from ai.constants import DEFAULT_MODEL
 from ai.play import Player, play
 from ai.curriculum import stage_full_game
@@ -257,7 +257,8 @@ def main():
     torch.manual_seed(args.seed)
     student = AlphaTiger().to(device)
     if args.student:
-        load_checkpoint(student, None, args.student)
+        checkpoint = torch.load(args.student, map_location=device, weights_only=False)
+        student.load_state_dict(checkpoint["model_state_dict"])
 
     opt = train_student(student, data, device, args.seed)
 
