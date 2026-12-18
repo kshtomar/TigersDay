@@ -1,4 +1,5 @@
 import gc
+import io
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -26,10 +27,33 @@ class Network:
         return getcurrent().parent.switch((self.name, state.vector))
 
 
-# about 1.4x faster self-play than calling the network eagerly
-def trace(network):
-    traced = torch.jit.trace(network.eval(), torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
-    return torch.jit.optimize_for_inference(traced)
+# an exported program loses its graph metadata when pickled, so it ships as its saved bytes
+def shippable(network):
+    if isinstance(network, torch.export.ExportedProgram):
+        saved = io.BytesIO()
+        torch.export.save(network, saved)
+        return saved.getvalue()
+    return network
+
+
+# torch.jit is deprecated, but its frozen trace evaluates self-play batches about twice as fast as eager
+def traced(network):
+    trace = torch.jit.trace(network, torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
+    return torch.jit.optimize_for_inference(trace)
+
+
+def reads_sizes(program):
+    return any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
+
+
+def playable(shipped):
+    if isinstance(shipped, bytes):
+        program = torch.export.load(io.BytesIO(shipped)).module()
+        # the tracer silently bakes in the example's size wherever a program reads one
+        if reads_sizes(program):
+            return program
+        return traced(program)
+    return traced(shipped.eval())
 
 
 @torch.inference_mode()
@@ -49,7 +73,7 @@ def worker(conn, number):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = {name: trace(network) for name, network in networks.items()}
+        networks = {name: playable(network) for name, network in networks.items()}
         jobs = conn.recv()
         # what each game handed back when it last paused: a request, or play's result once it ends
         games, handed = {}, {}
@@ -97,11 +121,12 @@ def pool(workers):
         process.join()
 
 
-# jobs are play's arguments, with each player's model a name in networks
+# networks are eager or exported programs; jobs are play's arguments, with each player's model a name in networks
 def run(pool, networks, jobs):
     queue = enumerate(jobs)
+    shipped = {name: shippable(network) for name, network in networks.items()}
     for conn in pool:
-        conn.send(networks)
+        conn.send(shipped)
         conn.send(list(islice(queue, GAMES)))
     results = {}
     while len(results) < len(jobs):

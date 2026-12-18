@@ -8,17 +8,23 @@ from unittest.mock import patch
 
 import numpy as np
 import torch
+from torch import nn
 
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
-from ai.batch import pool, run
+from ai.batch import playable, pool, run, shippable
 from ai.mcts import MCTS
-from ai.neural import AlphaTiger
+from ai.neural import AlphaTiger, export
 from ai.play import Player, play
 from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game, stage_mid_game
 from ai.train import buffer_size, continue_from, simturns, train
-from game.constants import MOVE_VECTOR_LENGTH
+from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
+
+
+class BatchMean(nn.Module):
+    def forward(self, x):
+        return x[:, :1] / x.shape[0], x
 
 
 class AITests(unittest.TestCase):
@@ -101,6 +107,13 @@ class AITests(unittest.TestCase):
             # traced batched calls and eager single-position calls round differently in the last bits
             np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
 
+    # a trace would divide by the example's batch size forever
+    def test_program_reading_batch_size_plays_untraced(self):
+        program = export(BatchMean())
+        vectors = torch.randn(3, GAME_VECTOR_LENGTH)
+        for played, expected in zip(playable(shippable(program))(vectors), program.module()(vectors), strict=True):
+            torch.testing.assert_close(played, expected)
+
 
 # a tiny run that still warms up, trains, crosses a stage and decays its LR
 TINY = [replace(END, games=12, sims=10), replace(FULL, games=6, sims=10)]
@@ -116,11 +129,27 @@ class TrainTests(unittest.TestCase):
         for name, tensor in weights(first).items():
             self.assertTrue(torch.equal(tensor, weights(second)[name]), name)
 
+    # loaded without its class, the saved program plays the same games as the network it came from
+    def assertProgramPlaysLikeNetwork(self, folder):
+        network = AlphaTiger()
+        network.load_state_dict(weights(folder))
+        program = torch.export.load(os.path.join(folder, "exported.pt2"))
+        player = Player("network", 10, full=0.5, noise=0.25)
+        jobs = [(stage_full_game(), (player,), seed, 8) for seed in range(4)]
+        with pool(1) as workers:
+            games = run(workers, {"network": network}, jobs)
+            replayed = run(workers, {"network": program}, jobs)
+        for (winner, replay, positions), (again, repeat, repeated) in zip(games, replayed, strict=True):
+            self.assertEqual((winner, replay), (again, repeat))
+            np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
+            self.assertEqual([p.value for p in positions], [p.value for p in repeated])
+
     def test_seed_repeats_training(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             train(first, 3, TINY, workers=1)
             train(second, 3, TINY, workers=1)
             self.assertSameNetwork(first, second)
+            self.assertProgramPlaysLikeNetwork(first)
 
     def test_continue_repeats_training(self):
         with tempfile.TemporaryDirectory() as whole, tempfile.TemporaryDirectory() as parts:

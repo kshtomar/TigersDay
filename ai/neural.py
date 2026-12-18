@@ -96,7 +96,6 @@ class AlphaTiger(Module):
     def set_activation(self, activation):
         if activation not in ('relu', 'silu'):
             raise ValueError(f"Unsupported activation: {activation!r}")
-        self.activation_name = activation
         self.activation = nn.ReLU() if activation == 'relu' else nn.SiLU()
 
     def forward(self, x, value_logits=False):
@@ -116,7 +115,8 @@ class AlphaTiger(Module):
             return value, raw_logits
 
         # unfactorize RN and ST for the game engine
-        padded = torch.cat((raw_logits, raw_logits.new_zeros((raw_logits.shape[0], 1))), dim=1)
+        # pad never reads the batch size, so a saved program still traces for any batch
+        padded = nn.functional.pad(raw_logits, (0, 1))
         final_logits = padded.index_select(1, self.policy_src_idx) + padded.index_select(1, self.policy_dest_idx)
 
         # return evaluation and policy logits
@@ -144,9 +144,14 @@ def save_checkpoint(model, optimizer, iteration, path):
         'model_state_dict': model.state_dict(),
         'optimizer_state_dict': optimizer.state_dict(),
         'iteration': iteration,
-        'model_config': {'activation': model.activation_name},
     }
     torch.save(checkpoint, path)
+
+
+# torch.export.load(path).module() plays the program without the class that defined the network
+def export(network):
+    batch = torch.export.Dim("batch")
+    return torch.export.export(network.eval(), (torch.zeros(2, GAME_VECTOR_LENGTH),), dynamic_shapes=({0: batch},))
 
 
 def load_checkpoint(model, optimizer, path):

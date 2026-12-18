@@ -11,7 +11,7 @@ import torch.nn.functional as F
 
 from ai.batch import pool, run
 from ai.curriculum import CURRICULUM
-from ai.neural import AlphaTiger, adamw, save_checkpoint
+from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import FAST, Player
 
 LR = 1e-3
@@ -147,6 +147,7 @@ def loop(folder, model, optimizer, progress, workers, deadline):
         torch.save(handoff, os.path.join(folder, "handoff.pt"))
     else:
         save_checkpoint(model, optimizer, progress.games, os.path.join(folder, "final.pt"))
+        torch.export.save(export(model), os.path.join(folder, "exported.pt2"))
 
 
 # past the deadline, in time.time() seconds, the run stops after its phase and hands off to folder/handoff.pt
