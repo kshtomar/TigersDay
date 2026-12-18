@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from greenlet import getcurrent, greenlet
 
+from ai.neural import export
 from ai.play import play
 from game.constants import GAME_VECTOR_LENGTH
 
@@ -46,14 +47,16 @@ def reads_sizes(program):
     return any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
 
 
+# exporting the learner each run also fails its first phase, not its last, if it cannot be saved
 def playable(shipped):
     if isinstance(shipped, bytes):
         program = torch.export.load(io.BytesIO(shipped)).module()
-        # the tracer silently bakes in the example's size wherever a program reads one
-        if reads_sizes(program):
-            return program
-        return traced(program)
-    return traced(shipped.eval())
+    else:
+        program = export(shipped).module()
+    # the tracer silently bakes in the example's size wherever a program reads one
+    if reads_sizes(program):
+        return program
+    return traced(program)
 
 
 @torch.inference_mode()

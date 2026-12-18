@@ -108,11 +108,12 @@ class AITests(unittest.TestCase):
             np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
 
     # a trace would divide by the example's batch size forever
-    def test_program_reading_batch_size_plays_untraced(self):
-        program = export(BatchMean())
+    def test_network_reading_batch_size_plays_untraced(self):
         vectors = torch.randn(3, GAME_VECTOR_LENGTH)
-        for played, expected in zip(playable(shippable(program))(vectors), program.module()(vectors), strict=True):
-            torch.testing.assert_close(played, expected)
+        expected = BatchMean()(vectors)
+        for network in (BatchMean(), export(BatchMean())):
+            for played, value in zip(playable(shippable(network))(vectors), expected, strict=True):
+                torch.testing.assert_close(played, value)
 
 
 # a tiny run that still warms up, trains, crosses a stage and decays its LR
