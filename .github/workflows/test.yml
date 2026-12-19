@@ -19,4 +19,4 @@ jobs:
       # CPU torch wheels skip gigabytes of CUDA libraries
       - run: pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - run: python -m ai.native.build build_ext --inplace
-      - run: python -m unittest tests.test_ai tests.test_game tests.test_public
+      - run: python -m unittest tests.test_ai tests.test_game tests.test_public tests.test_lab
