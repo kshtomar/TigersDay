@@ -25,6 +25,8 @@ Optionally include hypothesis and Elo prediction.
 Experimental scale is 5.6 million simturns at 50 sims per full search.
 Full scale promotion is 44.8 million simturns at 100 sims per full search. 
 
+Additional seeds and full scale promotion belong to the same idea and tag.
+
 ## Control
 
 Experimental scale recipe from latest versioned release, in ai/models/manifest.
