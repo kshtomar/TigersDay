@@ -1,3 +1,4 @@
+import io
 import os
 import json
 import numpy as np
@@ -147,7 +148,11 @@ def save_checkpoint(model, optimizer, iteration, path):
     torch.save(checkpoint, path)
 
 
-# torch.export.load(path).module() plays the program without the class that defined the network
+# the bytes of a .pt2 file, which plays without the class that defined the network
 def export(network):
     batch = torch.export.Dim("batch")
-    return torch.export.export(network.eval(), (torch.zeros(2, GAME_VECTOR_LENGTH),), dynamic_shapes=({0: batch},))
+    example = torch.zeros(2, GAME_VECTOR_LENGTH)
+    program = torch.export.export(network.eval(), (example,), dynamic_shapes=({0: batch},))
+    exported = io.BytesIO()
+    torch.export.save(program, exported)
+    return exported.getvalue()

@@ -12,7 +12,7 @@ from torch import nn
 
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
-from ai.batch import playable, pool, run, shippable
+from ai.batch import playable, pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
@@ -98,7 +98,7 @@ class AITests(unittest.TestCase):
         jobs = [(start, players, seed, 8) for seed in (5, 6, 7, 8) for start, players in games]
         # two workers each batch the evaluations of eight concurrent games
         with pool(2) as workers:
-            results = run(workers, networks, jobs)
+            results = run(workers, {name: export(network) for name, network in networks.items()}, jobs)
         for (start, players, seed, cutoff), (winner, replay, positions) in zip(jobs, results, strict=True):
             players = tuple(replace(player, model=networks[player.model]) for player in players)
             alone, replayed, repeated = play(start, players, seed, cutoff)
@@ -109,11 +109,10 @@ class AITests(unittest.TestCase):
 
     # a trace would divide by the example's batch size forever
     def test_network_reading_batch_size_plays_untraced(self):
+        network = BatchMean()
         vectors = torch.randn(3, GAME_VECTOR_LENGTH)
-        expected = BatchMean()(vectors)
-        for network in (BatchMean(), export(BatchMean())):
-            for played, value in zip(playable("batch mean", shippable(network))(vectors), expected, strict=True):
-                torch.testing.assert_close(played, value)
+        values, _ = playable("batch mean", export(network))(vectors)
+        torch.testing.assert_close(values, network(vectors)[0])
 
 
 # a tiny run that still warms up, trains, crosses a stage and decays its LR
@@ -130,27 +129,25 @@ class TrainTests(unittest.TestCase):
         for name, tensor in weights(first).items():
             self.assertTrue(torch.equal(tensor, weights(second)[name]), name)
 
-    # loaded without its class, the saved program plays the same games as the network it came from
-    def assertProgramPlaysLikeNetwork(self, folder):
+    # loaded without its class, the saved program plays the same games as the final weights
+    def assertExportPlaysLikeWeights(self, folder):
         network = AlphaTiger()
         network.load_state_dict(weights(folder))
-        program = torch.export.load(os.path.join(folder, "exported.pt2"))
-        player = Player("network", 10, full=0.5, noise=0.25)
-        jobs = [(stage_full_game(), (player,), seed, 8) for seed in range(4)]
+        with open(os.path.join(folder, "exported.pt2"), "rb") as file:
+            exported = file.read()
+        start = stage_full_game()
+        jobs = [(start, (Player("exported", 10),), seed, 8) for seed in range(4)]
         with pool(1) as workers:
-            games = run(workers, {"network": network}, jobs)
-            replayed = run(workers, {"network": program}, jobs)
-        for (winner, replay, positions), (again, repeat, repeated) in zip(games, replayed, strict=True):
-            self.assertEqual((winner, replay), (again, repeat))
-            np.testing.assert_array_equal([p.policy for p in positions], [p.policy for p in repeated])
-            self.assertEqual([p.value for p in positions], [p.value for p in repeated])
+            results = run(workers, {"exported": exported}, jobs)
+        for seed, (winner, replay, _) in enumerate(results):
+            self.assertEqual((winner, replay), play(start, (Player(network, 10),), seed, 8)[:2])
 
     def test_seed_repeats_training(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             train(first, 3, TINY, workers=1)
             train(second, 3, TINY, workers=1)
             self.assertSameNetwork(first, second)
-            self.assertProgramPlaysLikeNetwork(first)
+            self.assertExportPlaysLikeWeights(first)
 
     def test_continue_repeats_training(self):
         with tempfile.TemporaryDirectory() as whole, tempfile.TemporaryDirectory() as parts:

@@ -11,7 +11,6 @@ import numpy as np
 import torch
 from greenlet import getcurrent, greenlet
 
-from ai.neural import export
 from ai.play import play
 from game.constants import GAME_VECTOR_LENGTH
 
@@ -28,36 +27,16 @@ class Network:
         return getcurrent().parent.switch((self.name, state.vector))
 
 
-# an exported program loses its graph metadata when pickled, so it ships as its saved bytes
-def shippable(network):
-    if isinstance(network, torch.export.ExportedProgram):
-        saved = io.BytesIO()
-        torch.export.save(network, saved)
-        return saved.getvalue()
-    return network
-
-
 # torch.jit is deprecated, but its frozen trace evaluates self-play batches about twice as fast as eager
-def traced(network):
-    trace = torch.jit.trace(network, torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
-    return torch.jit.optimize_for_inference(trace)
-
-
-def reads_sizes(program):
-    return any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
-
-
-# exporting the learner each run also fails its first phase, not its last, if it cannot be saved
-def playable(name, shipped):
-    if isinstance(shipped, bytes):
-        program = torch.export.load(io.BytesIO(shipped)).module()
-    else:
-        program = export(shipped).module()
-    # the tracer silently bakes in the example's size wherever a program reads one
-    if reads_sizes(program):
+def playable(name, exported):
+    program = torch.export.load(io.BytesIO(exported)).module()
+    # the tracer silently bakes in the example's batch size wherever a program reads it
+    reads_size = any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
+    if reads_size:
         print(f"{name} reads its batch size, so it plays untraced, about 2x slower", flush=True)
         return program
-    return traced(program)
+    trace = torch.jit.trace(program, torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
+    return torch.jit.optimize_for_inference(trace)
 
 
 @torch.inference_mode()
@@ -77,7 +56,7 @@ def worker(conn, number):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = {name: playable(name, network) for name, network in networks.items()}
+        networks = {name: playable(name, exported) for name, exported in networks.items()}
         jobs = conn.recv()
         # what each game handed back when it last paused: a request, or play's result once it ends
         games, handed = {}, {}
@@ -125,12 +104,11 @@ def pool(workers):
         process.join()
 
 
-# networks are eager or exported programs; jobs are play's arguments, with each player's model a name in networks
+# networks maps names to .pt2 bytes; jobs are play's arguments, with each player's model a name in networks
 def run(pool, networks, jobs):
     queue = enumerate(jobs)
-    shipped = {name: shippable(network) for name, network in networks.items()}
     for conn in pool:
-        conn.send(shipped)
+        conn.send(networks)
         conn.send(list(islice(queue, GAMES)))
     results = {}
     while len(results) < len(jobs):
