@@ -115,7 +115,7 @@ class AlphaTiger(Module):
             return value, raw_logits
 
         # unfactorize RN and ST for the game engine
-        # pad never reads the batch size, so a saved program still traces for any batch
+        # avoids reading the batch size
         padded = nn.functional.pad(raw_logits, (0, 1))
         final_logits = padded.index_select(1, self.policy_src_idx) + padded.index_select(1, self.policy_dest_idx)
 
@@ -148,7 +148,7 @@ def save_checkpoint(model, optimizer, iteration, path):
     torch.save(checkpoint, path)
 
 
-# the bytes of a .pt2 file, which plays without the class that defined the network
+# .pt2 bytes, playable without this class
 def export(network):
     batch = torch.export.Dim("batch")
     example = torch.zeros(2, GAME_VECTOR_LENGTH)

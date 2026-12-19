@@ -107,7 +107,7 @@ class AITests(unittest.TestCase):
             # traced batched calls and eager single-position calls round differently in the last bits
             np.testing.assert_allclose([p.value for p in positions], [p.value for p in repeated], rtol=0, atol=1e-6)
 
-    # a trace would divide by the example's batch size forever
+    # tracing would hardcode the batch size
     def test_network_reading_batch_size_plays_untraced(self):
         network = BatchMean()
         vectors = torch.randn(3, GAME_VECTOR_LENGTH)
@@ -129,7 +129,7 @@ class TrainTests(unittest.TestCase):
         for name, tensor in weights(first).items():
             self.assertTrue(torch.equal(tensor, weights(second)[name]), name)
 
-    # loaded without its class, the saved program plays the same games as the final weights
+    # exported.pt2 and final.pt play the same games
     def assertExportPlaysLikeWeights(self, folder):
         network = AlphaTiger()
         network.load_state_dict(weights(folder))

@@ -27,14 +27,14 @@ class Network:
         return getcurrent().parent.switch((self.name, state.vector))
 
 
-# torch.jit is deprecated, but its frozen trace evaluates self-play batches about twice as fast as eager
 def playable(name, exported):
     program = torch.export.load(io.BytesIO(exported)).module()
-    # the tracer silently bakes in the example's batch size wherever a program reads it
     reads_size = any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
+    # tracing would hardcode the batch size
     if reads_size:
         print(f"{name} reads its batch size, so it plays untraced, about 2x slower", flush=True)
         return program
+    # deprecated but fast
     trace = torch.jit.trace(program, torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
     return torch.jit.optimize_for_inference(trace)
 
@@ -104,7 +104,7 @@ def pool(workers):
         process.join()
 
 
-# networks maps names to .pt2 bytes; jobs are play's arguments, with each player's model a name in networks
+# networks are .pt2 bytes by name, jobs are arguments to play
 def run(pool, networks, jobs):
     queue = enumerate(jobs)
     for conn in pool:

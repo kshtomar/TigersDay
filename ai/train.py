@@ -88,7 +88,7 @@ def train_step(model, optimizer, batch):
     legal = torch.tensor(np.array([sample.legal for sample in batch]))
     policies = torch.tensor(np.array([sample.policy for sample in batch]))
     targets = torch.tensor([[sample.target] for sample in batch], dtype=torch.float32)
-    # exporting for self-play left the model in eval mode
+    # export switches to eval mode
     model.train()
     value_logits, policy_logits = model(vectors, value_logits=True)
     value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2)
