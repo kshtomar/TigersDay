@@ -115,7 +115,6 @@ class AlphaTiger(Module):
             return value, raw_logits
 
         # unfactorize RN and ST for the game engine
-        # avoids reading the batch size
         padded = nn.functional.pad(raw_logits, (0, 1))
         final_logits = padded.index_select(1, self.policy_src_idx) + padded.index_select(1, self.policy_dest_idx)
 
