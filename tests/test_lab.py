@@ -19,10 +19,10 @@ class MatchTests(unittest.TestCase):
         with pool(2) as workers:
             rows = match(workers, first, second, 8)
             swapped = match(workers, second, first, 8)
-        # games that faction alone decides would complement trivially
+        # faction alone must not decide every game
         self.assertNotEqual(rows, swapped)
-        # a seed plays the same two games either way round, so every game first won, second lost
         for row, other in zip(rows, swapped, strict=True):
+            # same two games, sides swapped
             self.assertEqual(row, [not won for won in reversed(other)])
 
 
