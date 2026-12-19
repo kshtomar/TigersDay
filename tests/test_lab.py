@@ -1,15 +1,13 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from ai.batch import pool
-from ai.neural import AlphaTiger, load_checkpoint
 from lab.match import match
 
 
 def released(name):
-    network = AlphaTiger()
-    load_checkpoint(network, None, f"ai/models/pt/{name}.pt")
-    return network
+    return Path(f"ai/models/pt2/{name}.pt2").read_bytes()
 
 
 @patch("lab.match.SIMULATIONS", 10)
