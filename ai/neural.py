@@ -1,6 +1,6 @@
+import io
 import os
 import json
-from pathlib import Path
 import numpy as np
 from game.constants import *
 from ai.constants import DEFAULT_MODEL
@@ -96,7 +96,6 @@ class AlphaTiger(Module):
     def set_activation(self, activation):
         if activation not in ('relu', 'silu'):
             raise ValueError(f"Unsupported activation: {activation!r}")
-        self.activation_name = activation
         self.activation = nn.ReLU() if activation == 'relu' else nn.SiLU()
 
     def forward(self, x, value_logits=False):
@@ -116,7 +115,7 @@ class AlphaTiger(Module):
             return value, raw_logits
 
         # unfactorize RN and ST for the game engine
-        padded = torch.cat((raw_logits, raw_logits.new_zeros((raw_logits.shape[0], 1))), dim=1)
+        padded = nn.functional.pad(raw_logits, (0, 1))
         final_logits = padded.index_select(1, self.policy_src_idx) + padded.index_select(1, self.policy_dest_idx)
 
         # return evaluation and policy logits
@@ -144,22 +143,15 @@ def save_checkpoint(model, optimizer, iteration, path):
         'model_state_dict': model.state_dict(),
         'optimizer_state_dict': optimizer.state_dict(),
         'iteration': iteration,
-        'model_config': {'activation': model.activation_name},
     }
     torch.save(checkpoint, path)
 
 
-def load_checkpoint(model, optimizer, path):
-    checkpoint = torch.load(path, map_location=torch.device('cpu'), weights_only=False)
-    state_dict = checkpoint.get('model_state_dict', checkpoint)
-    meta = MANIFEST.get(Path(path).stem, {})
-    resolved_activation = meta.get('activation') or checkpoint.get('model_config', {}).get('activation')
-    if resolved_activation:
-        model.set_activation(resolved_activation)
-    # Older checkpoints stored the intermediate factorization maps.
-    for key in ('base_idx_map', 'rn_src_idx', 'rn_dest_idx', 'st_src_idx', 'st_dest_idx'):
-        state_dict.pop(key, None)
-    model.load_state_dict(state_dict)
-    if optimizer is not None:
-        optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-    return checkpoint.get('iteration', 0)
+# .pt2 bytes, playable without this class
+def export(network):
+    batch = torch.export.Dim("batch")
+    example = torch.zeros(2, GAME_VECTOR_LENGTH)
+    program = torch.export.export(network.eval(), (example,), dynamic_shapes=({0: batch},))
+    file = io.BytesIO()
+    torch.export.save(program, file)
+    return file.getvalue()

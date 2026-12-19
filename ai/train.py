@@ -11,7 +11,7 @@ import torch.nn.functional as F
 
 from ai.batch import pool, run
 from ai.curriculum import CURRICULUM
-from ai.neural import AlphaTiger, adamw, save_checkpoint
+from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import FAST, Player
 
 LR = 1e-3
@@ -73,7 +73,7 @@ def collect(conns, model, progress, stage, games):
     first = progress.seed * 2**32 + progress.games
     jobs = [(stage.start(), (player,), seed, stage.temperature_cutoff) for seed in range(first, first + games)]
     samples, wins = [], {1: 0, -1: 0}
-    for winner, _, positions in run(conns, {"learner": model}, jobs):
+    for winner, _, positions in run(conns, {"learner": export(model)}, jobs):
         wins[winner] += 1
         for position in positions:
             # Train only on full searches
@@ -88,6 +88,8 @@ def train_step(model, optimizer, batch):
     legal = torch.tensor(np.array([sample.legal for sample in batch]))
     policies = torch.tensor(np.array([sample.policy for sample in batch]))
     targets = torch.tensor([[sample.target] for sample in batch], dtype=torch.float32)
+    # export switches to eval mode
+    model.train()
     value_logits, policy_logits = model(vectors, value_logits=True)
     value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2)
     policy_loss = F.cross_entropy(policy_logits.masked_fill(~legal, -1e9), policies)
@@ -147,6 +149,8 @@ def loop(folder, model, optimizer, progress, workers, deadline):
         torch.save(handoff, os.path.join(folder, "handoff.pt"))
     else:
         save_checkpoint(model, optimizer, progress.games, os.path.join(folder, "final.pt"))
+        with open(os.path.join(folder, "final.pt2"), "wb") as file:
+            file.write(export(model))
 
 
 # past the deadline, in time.time() seconds, the run stops after its phase and hands off to folder/handoff.pt

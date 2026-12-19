@@ -1,4 +1,5 @@
 import gc
+import io
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -26,10 +27,16 @@ class Network:
         return getcurrent().parent.switch((self.name, state.vector))
 
 
-# about 1.4x faster self-play than calling the network eagerly
-def trace(network):
-    traced = torch.jit.trace(network.eval(), torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
-    return torch.jit.optimize_for_inference(traced)
+def playable(name, pt2):
+    program = torch.export.load(io.BytesIO(pt2)).module()
+    reads_size = any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
+    # tracing would hardcode the batch size
+    if reads_size:
+        print(f"{name} reads its batch size, so it plays untraced, about 2x slower", flush=True)
+        return program
+    # deprecated but fast
+    trace = torch.jit.trace(program, torch.zeros(2, GAME_VECTOR_LENGTH), check_trace=False)
+    return torch.jit.optimize_for_inference(trace)
 
 
 @torch.inference_mode()
@@ -49,7 +56,7 @@ def worker(conn, number):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = {name: trace(network) for name, network in networks.items()}
+        networks = {name: playable(name, pt2) for name, pt2 in networks.items()}
         jobs = conn.recv()
         # what each game handed back when it last paused: a request, or play's result once it ends
         games, handed = {}, {}
@@ -97,7 +104,7 @@ def pool(workers):
         process.join()
 
 
-# jobs are play's arguments, with each player's model a name in networks
+# networks are .pt2 bytes by name, jobs are arguments to play
 def run(pool, networks, jobs):
     queue = enumerate(jobs)
     for conn in pool:
