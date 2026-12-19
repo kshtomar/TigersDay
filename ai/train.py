@@ -149,7 +149,7 @@ def loop(folder, model, optimizer, progress, workers, deadline):
         torch.save(handoff, os.path.join(folder, "handoff.pt"))
     else:
         save_checkpoint(model, optimizer, progress.games, os.path.join(folder, "final.pt"))
-        with open(os.path.join(folder, "exported.pt2"), "wb") as file:
+        with open(os.path.join(folder, "final.pt2"), "wb") as file:
             file.write(export(model))
 
 

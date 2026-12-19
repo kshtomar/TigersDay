@@ -129,11 +129,11 @@ class TrainTests(unittest.TestCase):
         for name, tensor in weights(first).items():
             self.assertTrue(torch.equal(tensor, weights(second)[name]), name)
 
-    # exported.pt2 and final.pt play the same games
+    # final.pt and final.pt2 play the same games
     def assertExportPlaysLikeWeights(self, folder):
         network = AlphaTiger()
         network.load_state_dict(weights(folder))
-        with open(os.path.join(folder, "exported.pt2"), "rb") as file:
+        with open(os.path.join(folder, "final.pt2"), "rb") as file:
             exported = file.read()
         start = stage_full_game()
         jobs = [(start, (Player("exported", 10),), seed, 8) for seed in range(4)]
