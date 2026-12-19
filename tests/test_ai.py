@@ -134,11 +134,11 @@ class TrainTests(unittest.TestCase):
         network = AlphaTiger()
         network.load_state_dict(weights(folder))
         with open(os.path.join(folder, "final.pt2"), "rb") as file:
-            exported = file.read()
+            pt2 = file.read()
         start = stage_full_game()
-        jobs = [(start, (Player("exported", 10),), seed, 8) for seed in range(4)]
+        jobs = [(start, (Player("final", 10),), seed, 8) for seed in range(4)]
         with pool(1) as workers:
-            results = run(workers, {"exported": exported}, jobs)
+            results = run(workers, {"final": pt2}, jobs)
         for seed, (winner, replay, _) in enumerate(results):
             self.assertEqual((winner, replay), play(start, (Player(network, 10),), seed, 8)[:2])
 

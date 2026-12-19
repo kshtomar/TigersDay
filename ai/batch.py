@@ -27,8 +27,8 @@ class Network:
         return getcurrent().parent.switch((self.name, state.vector))
 
 
-def playable(name, exported):
-    program = torch.export.load(io.BytesIO(exported)).module()
+def playable(name, pt2):
+    program = torch.export.load(io.BytesIO(pt2)).module()
     reads_size = any(isinstance(node.meta.get("val"), torch.SymInt) for node in program.graph.nodes)
     # tracing would hardcode the batch size
     if reads_size:
@@ -56,7 +56,7 @@ def worker(conn, number):
     # Trees use weak parent links; scan for cycles once per run, not per leaf.
     gc.disable()
     while (networks := conn.recv()) is not None:
-        networks = {name: playable(name, exported) for name, exported in networks.items()}
+        networks = {name: playable(name, pt2) for name, pt2 in networks.items()}
         jobs = conn.recv()
         # what each game handed back when it last paused: a request, or play's result once it ends
         games, handed = {}, {}
