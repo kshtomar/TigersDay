@@ -10,14 +10,14 @@ void get_legal_moves(const State *state, bool *mask) {
     // Moves of other phases stay False
     memset(mask, 0, MOVE_VECTOR_LENGTH);
 
-    if (state->to_move == 0) {
+    if (state->to_move == BRITISH_ARMY) {
         bool *legal_moves = mask + MOVE, *tire_in_place = mask + TIRE;
         for (int e = 0; e < EDGES; e++)
             legal_moves[e] = fresh_armies(state, EDGE_SOURCES[e]) && legal_dest[EDGE_DESTS[e]];
         for (int n = 0; n < NODES; n++) tire_in_place[n] = fresh_armies(state, n);
     }
 
-    if (state->to_move == 1) {
+    if (state->to_move == MYSORE_CARD) {
         bool *sepoy_mutiny = mask + SEPOY_MUTINY, *french_alliance = mask + FRENCH_ALLIANCE;
         bool *monsoon = mask + MONSOON, *cavalry_raid = mask + CAVALRY_RAID, *sea_trade = mask + SEA_TRADE;
         bool *mysore_power = mask + MYSORE_POWER, *mysore_pass = mask + PASS_MYSORE;
@@ -49,7 +49,7 @@ void get_legal_moves(const State *state, bool *mask) {
         *mysore_pass = true;
     }
 
-    if (state->to_move == 2) {
+    if (state->to_move == BRITISH_CARD) {
         bool *highlanders = mask + HIGHLANDERS, *royal_navy = mask + ROYAL_NAVY;
         bool *divide_and_rule = mask + DIVIDE_AND_RULE, *force_march = mask + FORCE_MARCH;
         bool *princely_states = mask + PRINCELY_STATES, *british_power = mask + BRITISH_POWER;

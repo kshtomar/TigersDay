@@ -166,7 +166,7 @@ class MCTS:
         # calculate once for every child
         puct = 1.25 + log((node.visit_count + self.ipuct) / self.ipuct)
         visits_sqrt = sqrt(node.visit_count)
-        mysore = node.state.to_move == 1
+        mysore = node.state.to_move == MYSORE_CARD
         parent_eval = node.eval
         for i in range(len(node._children)):
             child = node._children[i]

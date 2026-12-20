@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ai.native._mcts import MCTS
+from game.constants import MYSORE_CARD
 from game.native._game import copy_from, get_legal_moves, get_luck_outcomes, get_next_state, get_state_winner
 
 # fast searches spend this fraction of the simulations
@@ -53,7 +54,7 @@ def play(start, players, seed, cutoff):
 
     state = roll(copy_from(start))
     while not (winner := get_state_winner(state)):
-        side = int(state.to_move == 1)
+        side = int(state.to_move == MYSORE_CARD)
         player, tree = players[side], trees[side]
         tree.update_root(state)
         full = rng.random() < player.full
