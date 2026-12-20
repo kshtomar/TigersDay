@@ -30,13 +30,13 @@ class RatingTests(unittest.TestCase):
         truth, mysore = {"new": 40, "control": 0, "opponent": -60}, -74
         misses = []
         for _ in range(300):
-            matches = {}
+            results = {}
             for first in ("new", "control"):
                 gap = truth[first] - truth["opponent"]
                 chances = 1 / (1 + np.exp(-np.array([gap - mysore, gap + mysore]) / ELO))
                 # both games share their seed's luck
-                matches[first, "opponent"] = (rng.random((250, 1)) < chances).tolist()
-            ratings, advantage = rate(matches, "control")
+                results[first, "opponent"] = (rng.random((250, 1)) < chances).tolist()
+            ratings, advantage = rate(results, "control")
             misses.append([(ratings["new"][0] - truth["new"]) / ratings["new"][1], (advantage[0] - mysore) / advantage[1]])
         np.testing.assert_allclose(np.mean(misses, axis=0), 0, atol=0.25)
         np.testing.assert_allclose(np.std(misses, axis=0), 1, atol=0.15)

@@ -3,11 +3,12 @@ import numpy as np
 ELO = 400 / np.log(10)
 
 
-# Bradley-Terry gains over anchor with standard errors, from match rows by (first, second)
-def rate(matches, anchor):
-    names = sorted({name for players in matches for name in players} - {anchor})
+# Bradley-Terry gains over anchor with standard errors
+# results is a dictionary from who played who to their match results
+def rate(results, anchor):
+    names = sorted({name for players in results for name in players} - {anchor})
     games, wins = [], []
-    for (first, second), rows in matches.items():
+    for (first, second), rows in results.items():
         strength = [(name == first) - (name == second) for name in names]
         # first plays British, then Mysore
         games += [[strength + [-1], strength + [1]]] * len(rows)
