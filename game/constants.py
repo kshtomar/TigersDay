@@ -66,6 +66,10 @@ TURNS = 4
 
 NO_UNIT = -1
 
+# winners, not to_move
+BRITISH = 1
+MYSORE = -1
+
 ADJACENCY_MATRIX = np.zeros((NODES, NODES), dtype = bool)
 ADJACENCY_MATRIX[EDGE_SOURCES, EDGE_DESTS] = True
 

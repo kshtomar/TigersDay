@@ -38,7 +38,7 @@ def notate(replay_log, start = None):
             algebraic += "+ "
 
     algebraic += "# "
-    if Updater.get_state_winner(history[-1]) == 1:
+    if Updater.get_state_winner(history[-1]) == BRITISH:
         algebraic += "1-0"
     else:
         algebraic += "0-1"

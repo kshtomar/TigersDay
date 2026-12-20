@@ -137,9 +137,9 @@ long get_state_winner(const State *state) {
     // 1 for British win, -1 for Mysore win, 0 for game in progress
     long keys_held = 0;
     for (int n = 0; n < NODES; n++) keys_held += (tired_armies(state, n) || fresh_armies(state, n)) && KEYS[n];
-    if (keys_held == 5) return 1;
+    if (keys_held == 5) return BRITISH;
     // turn_refresh leaves British without fresh armies only when they have no armies
-    else if (!any_fresh_armies(state) && state->to_move == 0) return -1;
+    else if (!any_fresh_armies(state) && state->to_move == 0) return MYSORE;
     else return 0;
 }
 

@@ -417,12 +417,12 @@ function renderTrack(track, uiState) {
 function showGameOver(winner, detail) {
   const track = document.getElementById('impulse-track');
   track.classList.add('over');
-  track.querySelector('.track-outcome').innerHTML = `<b class="${winner === 1 ? 'british' : 'mysore'}">${winner === 1 ? 'British' : 'Mysore'}</b> victory<small>${detail}</small>`;
+  track.querySelector('.track-outcome').innerHTML = `<b class="${winner === Constants.BRITISH ? 'british' : 'mysore'}">${winner === Constants.BRITISH ? 'British' : 'Mysore'}</b> victory<small>${detail}</small>`;
 }
 
 function updateTurnHeader(uiState, winner) {
   if (winner !== 0) {
-    showGameOver(winner, winner === 1 ? 'Army in all 5 keys' : '4th war ended');
+    showGameOver(winner, winner === Constants.BRITISH ? 'Army in all 5 keys' : '4th war ended');
     return;
   }
   renderTrack(document.getElementById('impulse-track'), uiState);
@@ -446,7 +446,7 @@ function handlePassClick() {
 }
 
 function concede(side) {
-  const winner = side === 'british' ? -1 : 1;
+  const winner = side === 'british' ? Constants.MYSORE : Constants.BRITISH;
   showVictoryTransition(winner, `${side.toUpperCase()} RESIGNED`);
   showGameOver(winner, `${title(side)} resigned`);
   currentMoves = [];
@@ -1129,8 +1129,8 @@ function showWarTransition(turn) {
 }
 
 function showVictoryTransition(winner, detail) {
-  const title = winner === 1 ? 'British Victory' : 'Mysore Victory';
-  showTransition(title, detail || (winner === 1 ? 'ARMY IN ALL 5 KEYS' : '4TH WAR ENDED'), false, winner === 1 ? 'british' : 'mysore');
+  const title = winner === Constants.BRITISH ? 'British Victory' : 'Mysore Victory';
+  showTransition(title, detail || (winner === Constants.BRITISH ? 'ARMY IN ALL 5 KEYS' : '4TH WAR ENDED'), false, winner === Constants.BRITISH ? 'british' : 'mysore');
 }
 
 function scheduleAiMove() {

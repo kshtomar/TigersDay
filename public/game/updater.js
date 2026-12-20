@@ -2,15 +2,15 @@
 (function (global) {
   'use strict';
 
-  const { CARD_VALUE, NODES, NO_UNIT, ADJACENCY_MATRIX, KEYS, MOVES, MYSORE_CARDS, BRITISH_CARDS } = global.Constants;
+  const { CARD_VALUE, NODES, NO_UNIT, BRITISH, MYSORE, ADJACENCY_MATRIX, KEYS, MOVES, MYSORE_CARDS, BRITISH_CARDS } = global.Constants;
 
   // 1 when British hold all keys, -1 when Mysore survive, 0 while the game goes on
   function getStateWinner(state) {
     const fresh = state.fresh_armies;
     const tired = state.tired_armies;
-    if (KEYS.every((key, node) => !key || fresh[node] || tired[node])) return 1;
+    if (KEYS.every((key, node) => !key || fresh[node] || tired[node])) return BRITISH;
     // turn_refresh leaves British without fresh armies only when they have no armies
-    if (state.to_move === 0 && !fresh.includes(1)) return -1;
+    if (state.to_move === 0 && !fresh.includes(1)) return MYSORE;
     return 0;
   }
 
