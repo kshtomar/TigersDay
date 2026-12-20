@@ -23,7 +23,7 @@ def rate(results, anchor):
         surprises = np.einsum("sgi,sg->si", games, wins - chances)
         step = np.linalg.solve(hessian, surprises.sum(axis=0))
         fit += step
-    # a seed's two games are not independent
+    # in case two games from the same seed are not independent
     errors = np.sqrt((np.linalg.solve(hessian, surprises.T) ** 2).sum(axis=1))
     *ratings, mysore = zip(ELO * fit, ELO * errors)
     return dict(zip(names, ratings)), mysore
