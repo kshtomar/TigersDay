@@ -14,8 +14,8 @@ from greenlet import getcurrent, greenlet
 from ai.play import play
 from game.constants import GAME_VECTOR_LENGTH
 
-# games each worker keeps in flight; more fill bigger batches
-GAMES = 8
+# games each worker runs simultaneously
+GAMES = 32
 
 
 @dataclass
