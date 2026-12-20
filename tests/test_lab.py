@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from dataclasses import replace
@@ -12,6 +14,7 @@ from ai.curriculum import FULL
 from ai.play import Player
 from ai.train import buffer_size
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
+from lab.kaggle import FILES, launch
 from lab.match import match
 from lab.rating import ELO, rate
 
@@ -79,6 +82,86 @@ class ExperimentTests(unittest.TestCase):
             misses.append((gain - 40) / error)
         self.assertAlmostEqual(np.mean(misses), 0, delta=0.25)
         self.assertAlmostEqual(np.std(misses), 1, delta=0.15)
+
+
+class KaggleTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        kernel = Path("lab/kernel.py").read_text()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        os.chdir(folder.name)
+        Path("lab").mkdir()
+        Path("lab/kernel.py").write_text(kernel)
+        self.git("init", "-q", "-b", "main")
+        self.commit("old\n")
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        self.git("checkout", "-q", "-b", "branch")
+        Path("data/experiments/idea").mkdir(parents=True)
+        Path("data/experiments/idea/README.md").write_text("prediction")
+        self.commit("new\n")
+        self.pushed = []
+
+    def git(self, *arguments):
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test", *arguments], check=True)
+
+    def commit(self, code):
+        Path("code.py").write_text(code)
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "code")
+
+    def run_job(self, replies):
+        replies = iter(replies)
+
+        def kaggle(action, *arguments):
+            expected, reply = next(replies)
+            self.assertEqual(action, expected)
+            if action == "push":
+                source = Path(arguments[1], "kernel.py").read_text()
+                self.pushed.append(source)
+                job = {}
+                exec(source.splitlines()[0], job)
+                self.job = job["JOB"]
+            if "log downloaded" in reply:
+                for name in FILES:
+                    Path(arguments[2], name).write_text(json.dumps(self.job))
+            return reply
+
+        with patch("lab.kaggle.kaggle", kaggle), patch("time.sleep"):
+            launch("idea", "branch", "7", "CURRICULUM", ["v8"])
+        self.assertIsNone(next(replies, None))
+
+    accepted = "push", "Kernel version 1 successfully pushed. https://www.kaggle.com/code/krishs1234/tigersday-idea-7"
+    missing = "status", "Permission 'kernels.get' was denied"
+    running = "status", 'has status "KernelWorkerStatus.RUNNING"'
+    complete = "status", 'has status "KernelWorkerStatus.COMPLETE"'
+    downloaded = "output", "Kernel log downloaded to"
+
+    def test_waits_out_kaggle(self):
+        full = "push", "Kernel push error: Maximum batch CPU session count of 5 reached."
+        offline = "status", "urllib3.exceptions.NameResolutionError"
+        limited = "output", "429 Client Error"
+        self.run_job([self.missing, full, self.missing, self.accepted, self.missing, self.running, offline, self.complete, limited, self.downloaded])
+        self.assertEqual({path.name for path in Path("data/experiments/idea/7").iterdir()}, set(FILES))
+        self.assertNotIn("README", Path("data/experiments/idea/change.patch").read_text())
+        # the patch turns main into the branch
+        self.git("checkout", "-q", "main")
+        self.git("apply", "data/experiments/idea/change.patch")
+        self.assertEqual(Path("code.py").read_text(), "new\n")
+
+    def test_stops_on_failure(self):
+        failed = "status", 'has status "KernelWorkerStatus.ERROR"'
+        refused = "push", "400 Client Error: Bad Request"
+        for replies in ([self.missing, refused], [self.missing, self.accepted, failed]):
+            with self.assertRaises(AssertionError):
+                self.run_job(replies)
+        self.assertFalse(Path("data/experiments/idea/7").exists())
+
+    def test_restart_picks_up_job(self):
+        with self.assertRaises(StopIteration):
+            self.run_job([self.missing, self.accepted])
+        self.run_job([self.running, self.complete, self.downloaded])
+        self.assertEqual(len(self.pushed), 1)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from ai.train import WORKERS, simturns, train
 from lab.match import match
 from lab.rating import rate
 
+EXPERIMENTS = Path("data/experiments")
 # set by lab/Protocol.md
 SIMULATIONS = 400
 PAIRS = 250
@@ -41,6 +42,11 @@ def evaluate(folder, network, panel):
 def experiment(folder, seed, curriculum, panel):
     train(folder, seed, curriculum)
     evaluate(folder, Path(folder, "final.pt2").read_bytes(), panel)
+
+
+# every seed's results
+def load(name):
+    return [json.loads(path.read_text())["results"] for path in EXPERIMENTS.glob(f"{name}/*/run.json")]
 
 
 # Elo gain and its standard error, from each seed's results
