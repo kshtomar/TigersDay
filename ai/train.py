@@ -157,6 +157,7 @@ def loop(folder, model, optimizer, progress, workers, deadline):
 # past the deadline, in time.time() seconds, the run stops after its phase and hands off to folder/handoff.pt
 def train(folder, seed, curriculum=CURRICULUM, workers=WORKERS, deadline=None):
     assert buffer_size(curriculum) >= max(WARMUP, BATCH)
+    os.makedirs(folder, exist_ok=True)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
