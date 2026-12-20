@@ -47,7 +47,13 @@ def experiment(folder, seed, curriculum, panel):
 def compare(experiments, controls):
     arms = {"experiment": experiments, "control": controls}
     panel = controls[0].keys()
-    results = {(arm, name): sum((seed[name] for seed in seeds), []) for arm, seeds in arms.items() for name in panel}
+    results = {}
+    for arm, runs in arms.items():
+        for opponent in panel:
+            # pool games across seeds
+            results[arm, opponent] = []
+            for run in runs:
+                results[arm, opponent] += run[opponent]
     gain, luck = rate(results, "control")[0]["experiment"]
-    noise = sum((SEED_NOISE**2 + MATCHUP_NOISE**2 / len(panel)) / len(seeds) for seeds in arms.values())
+    noise = sum((SEED_NOISE**2 + MATCHUP_NOISE**2 / len(panel)) / len(runs) for runs in arms.values())
     return gain, np.sqrt(luck**2 + noise)
