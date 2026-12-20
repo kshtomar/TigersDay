@@ -52,6 +52,9 @@
   const TURNS = 4;
   const NO_UNIT = -1;
 
+  const BRITISH_WIN = 1;
+  const MYSORE_WIN = -1;
+
   const ADJACENCY_MATRIX = Array.from({ length: NODES }, () => new Uint8Array(NODES));
   EDGE_SOURCES.forEach((src, i) => ADJACENCY_MATRIX[src][EDGE_DESTS[i]] = 1);
 
@@ -96,6 +99,7 @@
   ];
 
   const WHO_TO_MOVE = ['British Move', 'Mysore Card', 'British Card'];
+  const [BRITISH_MOVE, MYSORE_CARD, BRITISH_CARD] = [0, 1, 2];
   const MYSORE_CARDS = ['Iron Rockets', 'Sepoy Mutiny', 'French Alliance', 'Monsoon', 'Cavalry Raid', 'Sea Trade'];
   const BRITISH_CARDS = ['Wall Breach', 'Highlanders', 'Royal Navy', 'Divide and Rule', 'Force March', 'Princely States'];
 
@@ -127,6 +131,7 @@
   global.Constants = {
     EDGE_SOURCES, EDGE_DESTS, INDEX_MAP, NODE_TO_IDX, NODES_ABBREV, CARD_VALUE,
     EDGES, NODES, CARDS, TURNS, NO_UNIT, ADJACENCY_MATRIX,
+    BRITISH_WIN, MYSORE_WIN, BRITISH_MOVE, MYSORE_CARD, BRITISH_CARD,
     KEYS, COASTAL, COASTAL_INDICES, MOVE_SPACE, MOVES, MOVE_AT, MOVE_VECTOR_LENGTH,
     WHO_TO_MOVE, MYSORE_CARDS, BRITISH_CARDS, CARDS_ABBREV
   };

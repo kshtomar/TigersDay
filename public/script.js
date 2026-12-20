@@ -417,12 +417,12 @@ function renderTrack(track, uiState) {
 function showGameOver(winner, detail) {
   const track = document.getElementById('impulse-track');
   track.classList.add('over');
-  track.querySelector('.track-outcome').innerHTML = `<b class="${winner === 1 ? 'british' : 'mysore'}">${winner === 1 ? 'British' : 'Mysore'}</b> victory<small>${detail}</small>`;
+  track.querySelector('.track-outcome').innerHTML = `<b class="${winner === Constants.BRITISH_WIN ? 'british' : 'mysore'}">${winner === Constants.BRITISH_WIN ? 'British' : 'Mysore'}</b> victory<small>${detail}</small>`;
 }
 
 function updateTurnHeader(uiState, winner) {
   if (winner !== 0) {
-    showGameOver(winner, winner === 1 ? 'Army in all 5 keys' : '4th war ended');
+    showGameOver(winner, winner === Constants.BRITISH_WIN ? 'Army in all 5 keys' : '4th war ended');
     return;
   }
   renderTrack(document.getElementById('impulse-track'), uiState);
@@ -446,7 +446,7 @@ function handlePassClick() {
 }
 
 function concede(side) {
-  const winner = side === 'british' ? -1 : 1;
+  const winner = side === 'british' ? Constants.MYSORE_WIN : Constants.BRITISH_WIN;
   showVictoryTransition(winner, `${side.toUpperCase()} RESIGNED`);
   showGameOver(winner, `${title(side)} resigned`);
   currentMoves = [];
@@ -935,7 +935,7 @@ function tutorialScenario(side, index) {
   const uses = side === 'uses';
   const faction = uses || side === 'move' || side === 'battle' ? 'british' : side;
   const card = DECKS[faction][side === 'battle' ? 0 : uses ? (index === 0 ? 1 : 0) : index];
-  state.to_move = faction === 'british' ? 2 : 1;
+  state.to_move = faction === 'british' ? Constants.BRITISH_CARD : Constants.MYSORE_CARD;
   let type = card.name;
   let target = 'Goa';
   if (side === 'battle') {
@@ -947,7 +947,7 @@ function tutorialScenario(side, index) {
     type = 'Pass British';
     target = '-';
   } else if (side === 'move') {
-    state.to_move = 0;
+    state.to_move = Constants.BRITISH_MOVE;
     state.set_node_fresh_army(node.Goa);
     if (index === 1) state.set_node_fort(node.Darwar);
     type = 'Move';
@@ -1129,8 +1129,8 @@ function showWarTransition(turn) {
 }
 
 function showVictoryTransition(winner, detail) {
-  const title = winner === 1 ? 'British Victory' : 'Mysore Victory';
-  showTransition(title, detail || (winner === 1 ? 'ARMY IN ALL 5 KEYS' : '4TH WAR ENDED'), false, winner === 1 ? 'british' : 'mysore');
+  const title = winner === Constants.BRITISH_WIN ? 'British Victory' : 'Mysore Victory';
+  showTransition(title, detail || (winner === Constants.BRITISH_WIN ? 'ARMY IN ALL 5 KEYS' : '4TH WAR ENDED'), false, winner === Constants.BRITISH_WIN ? 'british' : 'mysore');
 }
 
 function scheduleAiMove() {

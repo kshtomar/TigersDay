@@ -8,7 +8,7 @@ void init_state(State *state) {
     state->attacker = NO_UNIT;
     state->defender = NO_UNIT;
     set_card_strength(state, 0);
-    set_to_move(state, 0);
+    set_to_move(state, BRITISH_MOVE);
     set_turn(state, 1);
     state->bluck = 0;
     state->mluck = 0;
@@ -33,7 +33,7 @@ void default_setup(State *state) {
     set_node_fort(state, NODE_DINDIGUL);
 
     set_turn(state, 1);
-    set_to_move(state, 0);
+    set_to_move(state, BRITISH_MOVE);
 }
 
 void set_node_fresh_army(State *state, long node) {

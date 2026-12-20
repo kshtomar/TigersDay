@@ -13,6 +13,7 @@ from ai.batch import pool, run
 from ai.curriculum import CURRICULUM
 from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import FAST, Player
+from game.constants import BRITISH_WIN, MYSORE_WIN
 
 LR = 1e-3
 BATCH = 256
@@ -72,7 +73,7 @@ def collect(conns, model, progress, stage, games):
     # runs never share a game seed while each plays fewer than 2**32 games
     first = progress.seed * 2**32 + progress.games
     jobs = [(stage.start(), (player,), seed, stage.temperature_cutoff) for seed in range(first, first + games)]
-    samples, wins = [], {1: 0, -1: 0}
+    samples, wins = [], {BRITISH_WIN: 0, MYSORE_WIN: 0}
     for winner, _, positions in run(conns, {"learner": export(model)}, jobs):
         wins[winner] += 1
         for position in positions:
@@ -113,7 +114,7 @@ def phase(conns, model, optimizer, progress):
     if ready:
         progress.stage_games += games
         progress.credit += TRAIN_RATIO * len(samples)
-    played = f"games {progress.stage_games}/{stage.games} | british {wins[1]} | mysore {wins[-1]}"
+    played = f"games {progress.stage_games}/{stage.games} | british {wins[BRITISH_WIN]} | mysore {wins[MYSORE_WIN]}"
     buffer = f"{len(progress.buffer)}/{progress.buffer.maxlen}"
     collected = f"positions {len(samples)} | positions/s {rate:.0f} | buffer {buffer}"
     print(f"{stage.start.__name__} | {played} | {collected}", flush=True)

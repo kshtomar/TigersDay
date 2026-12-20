@@ -132,7 +132,7 @@ def get_next_state(state, move):
 
         offset += size
 
-    if state.to_move == 2:
+    if state.to_move == BRITISH_CARD:
         next_state = resolve_battles(next_state, NO_UNIT, NO_UNIT, -state.card_strength)
         if state.turn != 4 and not next_state.fresh_armies.any():
             next_state.turn_refresh()
@@ -142,10 +142,10 @@ def get_next_state(state, move):
 def get_state_winner(state):
     # 1 for British win, -1 for Mysore win, 0 for game in progress
     if np.sum((state.tired_armies | state.fresh_armies) & KEYS) == 5:
-        return 1
+        return BRITISH_WIN
     # turn_refresh leaves British without fresh armies only when they have no armies
-    elif not state.fresh_armies.any() and state.to_move == 0:
-        return -1
+    elif not state.fresh_armies.any() and state.to_move == BRITISH_MOVE:
+        return MYSORE_WIN
     else:
         return 0
 

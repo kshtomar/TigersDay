@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  const { NODE_TO_IDX, NODES, CARDS, TURNS, NO_UNIT, WHO_TO_MOVE } = global.Constants;
+  const { NODE_TO_IDX, NODES, CARDS, TURNS, NO_UNIT, BRITISH_MOVE, WHO_TO_MOVE } = global.Constants;
 
   // Where each field starts in the vector the network reads; fields after the cards are one-hot
   const BRITISH_CARDS_AT = 0;
@@ -25,7 +25,7 @@
       this.attacker = NO_UNIT;
       this.defender = NO_UNIT;
       this.card_strength = 0;
-      this.to_move = 0;
+      this.to_move = BRITISH_MOVE;
       this.turn = 1;
       // random discards still owed by each side
       this.bluck = 0;

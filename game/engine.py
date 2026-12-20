@@ -7,7 +7,7 @@ def get_legal_moves(state: GameState):
     if state.is_battle:
         legal_dest[state.defender] = False
 
-    if state.to_move == 0:
+    if state.to_move == BRITISH_MOVE:
         legal_moves = (state.fresh_armies[EDGE_SOURCES] & legal_dest[EDGE_DESTS])
 
         tire_in_place = state.fresh_armies
@@ -19,7 +19,7 @@ def get_legal_moves(state: GameState):
     else:
         phase0 = np.zeros(BRITISH_MOVES_SPACE, dtype=np.bool_)
 
-    if state.to_move == 1:
+    if state.to_move == MYSORE_CARD:
         sepoy_mutiny = state.mysore_cards[1] * ((state.fresh_armies | state.tired_armies) & ~KEYS)
 
         french_alliance = state.mysore_cards[2] * (np.any(ADJACENCY_MATRIX[state.forts], axis=0) & state.empty)
@@ -55,7 +55,7 @@ def get_legal_moves(state: GameState):
     else:
         phase1 = np.zeros(MYSORE_CARDS_SPACE, dtype=np.bool_)
 
-    if state.to_move == 2:
+    if state.to_move == BRITISH_CARD:
         highlanders = state.british_cards[1] * (state.empty & COASTAL)
 
         royal_navy = state.british_cards[2] * np.outer((state.fresh_armies | state.tired_armies), legal_dest[COASTAL_INDICES]).flatten()

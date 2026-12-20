@@ -2,6 +2,7 @@
 (function (global) {
   'use strict';
 
+  const { MYSORE_CARD } = global.Constants;
   const { getLegalMoves } = global.Engine;
   const { getNextState, getLuckOutcomes, getStateWinner } = global.Updater;
   const { notateMove } = global.Replay;
@@ -101,7 +102,7 @@
       // calculate once for every child
       const puct = PUCT + Math.log((node.visit_count + IPUCT) / IPUCT);
       const visitsSqrt = Math.sqrt(node.visit_count);
-      const mysore = node.state.to_move === 1;
+      const mysore = node.state.to_move === MYSORE_CARD;
       const parentEval = node.value_sum / node.visit_count;
       let bestScore = -Infinity;
       let bestIndex = -1;
