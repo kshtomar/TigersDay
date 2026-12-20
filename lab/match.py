@@ -1,12 +1,11 @@
 from ai.batch import run
 from ai.curriculum import stage_full_game
+from game.constants import BRITISH_WIN, MYSORE_WIN
 
 # set by lab/Protocol.md
 TEMPERATURE_CUTOFF = 6
 # same seeds as past evaluations
 SEED = 940100
-
-BRITISH, MYSORE = 1, -1
 
 
 def match(pool, networks, first, second, pairs):
@@ -17,4 +16,4 @@ def match(pool, networks, first, second, pairs):
     as_mysore = [(start, (second, first), seed, TEMPERATURE_CUTOFF) for seed in seeds]
     as_british = [(start, (first, second), seed, TEMPERATURE_CUTOFF) for seed in seeds]
     winners = [winner for winner, _, _ in run(pool, networks, as_mysore + as_british)]
-    return [[mysore == MYSORE, british == BRITISH] for mysore, british in zip(winners[:pairs], winners[pairs:])]
+    return [[mysore == MYSORE_WIN, british == BRITISH_WIN] for mysore, british in zip(winners[:pairs], winners[pairs:])]
