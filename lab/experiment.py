@@ -7,19 +7,23 @@ import numpy as np
 from ai.batch import pool
 from ai.curriculum import CURRICULUM
 from ai.play import Player
-from ai.train import WORKERS, train
+from ai.train import WORKERS, simturns, train
 from lab.match import match
 from lab.rating import rate
 
 # set by lab/Protocol.md
-SMALL = [replace(stage, games=20_000, sims=50) for stage in CURRICULUM]
 SIMULATIONS = 400
 PAIRS = 250
-# releases near each scale's strength
-SCALES = {"small": (SMALL, ["v16", "v17", "v18", "v19beta"]), "full": (CURRICULUM, ["v20", "v21", "v21beta", "v22beta"])}
 # Elo SD from 16 seeds of one recipe (checkpoints/seed-noise-20261126/rescale.py)
 SEED_NOISE = 19
 MATCHUP_NOISE = 13
+
+
+# the recipe resized to a budget in simturns
+def scaled(budget, sims):
+    stages = [replace(stage, sims=sims) for stage in CURRICULUM]
+    share = budget / simturns(stages)
+    return [replace(stage, games=round(stage.games * share)) for stage in stages]
 
 
 def evaluate(folder, network, panel):
@@ -34,8 +38,7 @@ def evaluate(folder, network, panel):
     Path(folder, "results.json").write_text(json.dumps(results))
 
 
-def experiment(folder, seed, scale):
-    curriculum, panel = SCALES[scale]
+def experiment(folder, seed, curriculum, panel):
     train(folder, seed, curriculum)
     evaluate(folder, Path(folder, "final.pt2").read_bytes(), panel)
 
