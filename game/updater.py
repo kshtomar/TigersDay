@@ -144,7 +144,7 @@ def get_state_winner(state):
     if np.sum((state.tired_armies | state.fresh_armies) & KEYS) == 5:
         return BRITISH_WIN
     # turn_refresh leaves British without fresh armies only when they have no armies
-    elif not state.fresh_armies.any() and state.to_move == BRITISH_ARMY:
+    elif not state.fresh_armies.any() and state.to_move == BRITISH_MOVE:
         return MYSORE_WIN
     else:
         return 0

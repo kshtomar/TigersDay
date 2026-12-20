@@ -10,7 +10,7 @@ void get_legal_moves(const State *state, bool *mask) {
     // Moves of other phases stay False
     memset(mask, 0, MOVE_VECTOR_LENGTH);
 
-    if (state->to_move == BRITISH_ARMY) {
+    if (state->to_move == BRITISH_MOVE) {
         bool *legal_moves = mask + MOVE, *tire_in_place = mask + TIRE;
         for (int e = 0; e < EDGES; e++)
             legal_moves[e] = fresh_armies(state, EDGE_SOURCES[e]) && legal_dest[EDGE_DESTS[e]];

@@ -4,7 +4,7 @@
 
   const {
     INDEX_MAP, CARD_VALUE, NODES, CARDS, ADJACENCY_MATRIX,
-    KEYS, COASTAL, MOVES, MOVE_AT, MOVE_VECTOR_LENGTH, MYSORE_CARDS, BRITISH_CARDS, BRITISH_ARMY, MYSORE_CARD
+    KEYS, COASTAL, MOVES, MOVE_AT, MOVE_VECTOR_LENGTH, MYSORE_CARDS, BRITISH_CARDS, BRITISH_MOVE, MYSORE_CARD
   } = global.Constants;
 
   function getLegalMoves(state) {
@@ -39,7 +39,7 @@
       allow(pass);
     };
 
-    if (state.to_move === BRITISH_ARMY) {
+    if (state.to_move === BRITISH_MOVE) {
       eachPath('Move', (src, dest) => fresh[src] && legalDest[dest]);
       eachNode('Tire', node => fresh[node]);
     } else if (state.to_move === MYSORE_CARD) {

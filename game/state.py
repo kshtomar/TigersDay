@@ -26,7 +26,7 @@ class GameState:
         self._attacker = NO_UNIT
         self._defender = NO_UNIT
         self.card_strength = 0
-        self.to_move = BRITISH_ARMY
+        self.to_move = BRITISH_MOVE
         self.turn = 1
         self.bluck = 0
         self.mluck = 0
@@ -50,7 +50,7 @@ class GameState:
         self.set_node_fort(NODE_TO_IDX["Dindigul"])
 
         self.turn = 1
-        self.to_move = BRITISH_ARMY
+        self.to_move = BRITISH_MOVE
 
     def copy(self):
         """Crucial for MCTS: Creates a fast, deep copy of the state."""
@@ -217,7 +217,7 @@ class GameState:
         assert state.is_battle == (defender != NO_UNIT), "A battle requires both endpoints."
 
         if state.is_battle:
-            assert state.to_move != BRITISH_ARMY, "A battle cannot be pending during British movement."
+            assert state.to_move != BRITISH_MOVE, "A battle cannot be pending during British movement."
             assert state.tired_armies[attacker], "The attacker must be a tired army."
             assert state.forts[defender], "The defender must be a fort."
             assert ADJACENCY_MATRIX[attacker, defender], "The attacker must be adjacent to the fort."

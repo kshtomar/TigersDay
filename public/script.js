@@ -947,7 +947,7 @@ function tutorialScenario(side, index) {
     type = 'Pass British';
     target = '-';
   } else if (side === 'move') {
-    state.to_move = Constants.BRITISH_ARMY;
+    state.to_move = Constants.BRITISH_MOVE;
     state.set_node_fresh_army(node.Goa);
     if (index === 1) state.set_node_fort(node.Darwar);
     type = 'Move';

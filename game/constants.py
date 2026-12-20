@@ -69,10 +69,6 @@ NO_UNIT = -1
 BRITISH_WIN = 1
 MYSORE_WIN = -1
 
-BRITISH_ARMY = 0
-MYSORE_CARD = 1
-BRITISH_CARD = 2
-
 ADJACENCY_MATRIX = np.zeros((NODES, NODES), dtype = bool)
 ADJACENCY_MATRIX[EDGE_SOURCES, EDGE_DESTS] = True
 
@@ -122,6 +118,7 @@ MOVE_SPACE = [
 ]
 
 WHO_TO_MOVE = ["British Move", "Mysore Card", "British Card"]
+BRITISH_MOVE, MYSORE_CARD, BRITISH_CARD = range(3)
 
 MYSORE_CARDS = ["Iron Rockets", "Sepoy Mutiny", "French Alliance", "Monsoon", "Cavalry Raid", "Sea Trade"]
 BRITISH_CARDS = ["Wall Breach", "Highlanders", "Royal Navy", "Divide and Rule", "Force March", "Princely States"]

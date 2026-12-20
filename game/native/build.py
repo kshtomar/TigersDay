@@ -27,7 +27,7 @@ def tables_header():
     """Constants, GameState offsets and move-space segments for game/native/game.h."""
     lines = [f"#define {name} {getattr(Constants, name)}" for name in
              ("NODES", "EDGES", "CARDS", "TURNS", "NO_UNIT", "GAME_VECTOR_LENGTH", "MOVE_VECTOR_LENGTH",
-              "BRITISH_WIN", "MYSORE_WIN", "BRITISH_ARMY", "MYSORE_CARD", "BRITISH_CARD")]
+              "BRITISH_WIN", "MYSORE_WIN", "BRITISH_MOVE", "MYSORE_CARD", "BRITISH_CARD")]
     lines.append(f"#define COASTS {len(Constants.COASTAL_INDICES)}")
     for name in ("EDGE_SOURCES", "EDGE_DESTS", "COASTAL_INDICES", "CARD_VALUE"):
         lines.append(c_array("long", name, getattr(Constants, name)))

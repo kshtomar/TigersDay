@@ -7,7 +7,7 @@ def get_legal_moves(state: GameState):
     if state.is_battle:
         legal_dest[state.defender] = False
 
-    if state.to_move == BRITISH_ARMY:
+    if state.to_move == BRITISH_MOVE:
         legal_moves = (state.fresh_armies[EDGE_SOURCES] & legal_dest[EDGE_DESTS])
 
         tire_in_place = state.fresh_armies
