@@ -38,6 +38,9 @@ Wrapped lines
 Never delete human written comments
 Write mostly self documenting code
 Explain nonobvious functionality
+Use few plain words
+Above the exact relevant line
+> deprecated but fast
 
 ## Naming
 
@@ -50,6 +53,7 @@ Good function name obviates docstring
 Few and broad
 Against invariant or reference
 Capture assumption not visible in code
+Break the code to check the test fails
 /tests per module
 
 ## Modules
