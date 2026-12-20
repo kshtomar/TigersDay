@@ -39,5 +39,5 @@ with open(OUTPUT / "run.log", "w") as log:
 assert run.wait() == 0
 
 del JOB["patch"]
-record = dict(JOB, cpu=cpu, minutes=round((time.time() - start) / 60, 1), results=json.loads((OUTPUT / "results.json").read_text()))
+record = dict(JOB, cpu=cpu, minutes=round((time.time() - start) / 60, 1))
 (OUTPUT / "run.json").write_text(json.dumps(record))

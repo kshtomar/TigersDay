@@ -12,7 +12,7 @@ REPO = "https://github.com/kshtomar/TigersDay"
 OWNER = "krishs1234"
 # refusals worth retrying, any other is a mistake
 BUSY = ["session count", "429", "rate limited", "500 Server Error", "NameResolution", "ConnectionError", "timed out"]
-FILES = ["run.json", "run.log", "final.pt2"]
+FILES = ["run.json", "run.log", "games.jsonl", "final.pt2"]
 
 
 def git(*arguments):
@@ -54,26 +54,21 @@ def wait(slug):
     assert state == "COMPLETE", f"see https://www.kaggle.com/code/{slug}"
 
 
-def fetch(slug, folder):
+def fetch(slug, folder, files):
     # Kaggle sends its own log last
-    while "log downloaded" not in kaggle("output", slug, "-p", folder, "--file-pattern", "|".join(FILES)):
+    while "log downloaded" not in kaggle("output", slug, "-p", folder, "--file-pattern", "|".join(files)):
         time.sleep(60)
 
 
-def launch(name, branch, seed, curriculum, panel):
-    home = EXPERIMENTS / name
-    assert not (home / seed).exists()
-    # write down the prediction first
-    assert (home / "README.md").exists()
+def change(branch):
     base = git("merge-base", "origin/main", branch).strip()
     # results committed on the branch aren't part of the change
-    patch = git("diff", "--binary", base, branch, "--", ".", ":!data")
-    if patch:
-        # changed code is a new experiment
-        assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch
-        (home / "change.patch").write_text(patch)
-    slug = f"{OWNER}/tigersday-{name}-{seed}"
-    command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
+    return base, git("diff", "--binary", base, branch, "--", ".", ":!data")
+
+
+# runs a command on Kaggle, on the branch's code, and saves its files to home
+def run(slug, branch, command, home, files):
+    base, patch = change(branch)
     job = dict(slug=slug, repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
     # the title must match the slug
     title = slug.split("/")[1]
@@ -85,13 +80,27 @@ def launch(name, branch, seed, curriculum, panel):
         push(folder, slug)
     wait(slug)
     with tempfile.TemporaryDirectory() as folder:
-        fetch(slug, folder)
+        fetch(slug, folder, files)
         record = json.loads(Path(folder, "run.json").read_text())
         # not an older job under this name
         assert (record["commit"], record["command"]) == (job["commit"], job["command"])
-        (home / seed).mkdir()
-        for file in FILES:
-            shutil.copy(Path(folder, file), home / seed)
+        home.mkdir(parents=True)
+        for file in files:
+            shutil.copy(Path(folder, file), home)
+
+
+def launch(name, branch, seed, curriculum, panel):
+    home = EXPERIMENTS / name
+    assert not (home / seed).exists()
+    # write down the prediction first
+    assert (home / "README.md").exists()
+    _, patch = change(branch)
+    if patch:
+        # changed code is a new experiment
+        assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch
+        (home / "change.patch").write_text(patch)
+    command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
+    run(f"{OWNER}/tigersday-{name}-{seed}", branch, command, home / seed, FILES)
 
 
 # python -m lab.kaggle wide-value-5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
