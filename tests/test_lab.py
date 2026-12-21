@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -14,7 +15,7 @@ from ai.curriculum import FULL
 from ai.play import Player
 from ai.train import buffer_size
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
-from lab.kaggle import FILES, SLOTS, queue
+from lab.kaggle import FILES, queue
 from lab.match import match
 from lab.rating import ELO, rate
 
@@ -86,8 +87,10 @@ class ExperimentTests(unittest.TestCase):
 
 # hour long jobs, five at a time, over a bad connection
 class FakeKaggle:
-    def __init__(self, broken=()):
+    def __init__(self, broken=(), unwanted=None):
         self.broken = broken
+        # refused until every other job is in
+        self.unwanted = unwanted
         self.clock = 0
         self.calls = 0
         self.jobs = {}
@@ -96,23 +99,29 @@ class FakeKaggle:
 
     def sleep(self, seconds):
         self.clock += seconds
-        assert self.clock < 100_000, "queue never ends"
+        assert self.clock < 15_000, "queue never ends"
 
     def __call__(self, action, *arguments):
         self.calls += 1
-        if self.calls % 7 == 0:
+        unanswered = self.calls % 7 == 0
+        if unanswered and action != "push":
             return "urllib3.exceptions.NameResolutionError"
         if action == "push":
             running = [start for _, start in self.jobs.values() if self.clock < start + 3600]
-            if len(running) == SLOTS:
+            if len(running) == 5:
                 self.refusals.append(self.clock)
                 return "Kernel push error: Maximum batch CPU session count of 5 reached."
             source = Path(arguments[1], "kernel.py").read_text()
             names = {}
             exec(source.splitlines()[0], names)
             slug = names["JOB"]["slug"]
+            if slug == self.unwanted and len(self.pushes) < 11:
+                return "Kernel push error: unwanted"
             self.pushes.append(slug)
             self.jobs[slug] = names["JOB"], self.clock
+            # it can hang after the job went through
+            if unanswered:
+                return ""
             return f"Kernel version 1 successfully pushed. https://www.kaggle.com/code/{slug}"
         if arguments[0] not in self.jobs:
             return "Permission 'kernels.get' was denied"
@@ -166,7 +175,7 @@ class KaggleTests(unittest.TestCase):
         return {str(path.parent) for path in Path("data/experiments").glob("*/*/*/run.json")}
 
     def test_one_failure_spares_the_rest(self):
-        fake = FakeKaggle(broken=["krishs1234/tigersday-idea-small-3"])
+        fake = FakeKaggle(broken=["krishs1234/tigersday-idea-small-3"], unwanted="krishs1234/tigersday-idea-small-1")
         # someone else's job holds a slot
         fake.jobs["other"] = {}, 0
         with self.assertRaisesRegex(AssertionError, "idea-small-3"):
@@ -195,6 +204,15 @@ class KaggleTests(unittest.TestCase):
         self.play(fake, self.runs)
         self.assertEqual(self.saved(), self.homes)
         self.assertEqual(len(fake.pushes), 12)
+
+    def test_older_run_is_not_collected(self):
+        fake = FakeKaggle()
+        name, branch, seed, curriculum, opponent = self.runs[0]
+        self.play(fake, [[name, branch, seed, curriculum, opponent]])
+        shutil.rmtree(f"data/experiments/{name}/{seed}")
+        with self.assertRaisesRegex(AssertionError, "older run"):
+            self.play(fake, [[name, branch, seed, curriculum, "v9"]])
+        self.assertEqual(self.saved(), set())
 
     def test_mistake_stops_before_launching(self):
         fake = FakeKaggle()
