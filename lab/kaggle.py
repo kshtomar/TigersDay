@@ -1,4 +1,5 @@
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -12,7 +13,9 @@ REPO = "https://github.com/kshtomar/TigersDay"
 OWNER = "krishs1234"
 # refusals worth retrying, any other is a mistake
 BUSY = ["session count", "429", "rate limited", "500 Server Error", "NameResolution", "ConnectionError", "timed out"]
-FILES = ["run.json", "run.log", "games.jsonl", "final.pt2"]
+# Kaggle runs this many CPU jobs per account
+SLOTS = 5
+FILES = ["run.json", "run.log", "games.jsonl"]
 
 
 def git(*arguments):
@@ -25,39 +28,12 @@ def kaggle(*arguments):
     return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
 
 
-# None if the job is missing or Kaggle didn't answer
+# None if Kaggle didn't answer
 def status(slug):
     reply = kaggle("status", slug)
+    if "'kernels.get' was denied" in reply or "404" in reply:
+        return "MISSING"
     return next((name for name in ("QUEUED", "RUNNING", "COMPLETE", "ERROR", "CANCEL") if f"Status.{name}" in reply), None)
-
-
-def push(folder, slug):
-    # a restart picks up a job already on Kaggle
-    while status(slug) not in ("QUEUED", "RUNNING", "COMPLETE"):
-        reply = kaggle("push", "-p", folder)
-        print(reply, flush=True)
-        if "successfully pushed" in reply:
-            # Kaggle renames jobs whose title it can't use
-            assert slug in reply
-            return
-        assert not reply or any(reason in reply for reason in BUSY)
-        # retrying sooner extends the rate limit
-        time.sleep(600)
-
-
-def wait(slug):
-    state = None
-    while state not in ("COMPLETE", "ERROR", "CANCEL"):
-        # a new job can look missing at first
-        time.sleep(120)
-        state = status(slug)
-    assert state == "COMPLETE", f"see https://www.kaggle.com/code/{slug}"
-
-
-def fetch(slug, folder, files):
-    # Kaggle sends its own log last
-    while "log downloaded" not in kaggle("output", slug, "-p", folder, "--file-pattern", "|".join(files)):
-        time.sleep(60)
 
 
 def change(branch):
@@ -66,44 +42,91 @@ def change(branch):
     return base, git("diff", "--binary", base, branch, "--", ".", ":!data")
 
 
-# runs a command on Kaggle, on the branch's code, and saves its files to home
-def run(slug, branch, command, home, files):
+# a command to run on the branch's code
+def package(title, branch, command):
+    assert len(title) <= 50, title
     base, patch = change(branch)
-    job = dict(slug=slug, repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
-    # the title must match the slug
-    title = slug.split("/")[1]
-    assert len(title) <= 50
-    metadata = dict(id=slug, title=title, code_file="kernel.py", language="python", kernel_type="script", is_private=True, enable_internet=True)
-    with tempfile.TemporaryDirectory() as folder:
-        Path(folder, "kernel.py").write_text(f"JOB = {job!r}\n{Path('lab/kernel.py').read_text()}")
-        Path(folder, "kernel-metadata.json").write_text(json.dumps(metadata))
-        push(folder, slug)
-    wait(slug)
-    with tempfile.TemporaryDirectory() as folder:
-        fetch(slug, folder, files)
-        record = json.loads(Path(folder, "run.json").read_text())
-        # not an older job under this name
-        assert (record["commit"], record["command"]) == (job["commit"], job["command"])
-        home.mkdir(parents=True)
-        for file in files:
-            shutil.copy(Path(folder, file), home)
+    return dict(slug=f"{OWNER}/{title}", repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
 
 
-def launch(name, branch, seed, curriculum, panel):
+# an experiment's job, its folder and the files to keep
+def prepare(name, branch, seed, curriculum, *panel):
     home = EXPERIMENTS / name
-    assert not (home / seed).exists()
     # write down the prediction first
-    assert (home / "README.md").exists()
+    assert (home / "README.md").exists(), f"{name} has no README.md"
     _, patch = change(branch)
     if patch:
         # changed code is a new experiment
-        assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch
+        assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch, f"{name} changed code"
         (home / "change.patch").write_text(patch)
     command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
-    run(f"{OWNER}/tigersday-{name}-{seed}", branch, command, home / seed, FILES)
+    return package(f"tigersday-{name}-{seed}", branch, command), home / seed, [*FILES, "final.pt2"]
 
 
-# python -m lab.kaggle wide-value-5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
+# whether the job is on Kaggle
+def push(job):
+    slug = job["slug"]
+    state = status(slug)
+    # pushing again would restart a running job
+    if state not in ("MISSING", "ERROR", "CANCEL"):
+        return state is not None
+    # the title must match the slug
+    metadata = dict(id=slug, title=slug.split("/")[1], code_file="kernel.py", language="python", kernel_type="script", is_private=True, enable_internet=True)
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, "kernel.py").write_text(f"JOB = {job!r}\n{Path('lab/kernel.py').read_text()}")
+        Path(folder, "kernel-metadata.json").write_text(json.dumps(metadata))
+        reply = kaggle("push", "-p", folder)
+    print(reply.strip(), flush=True)
+    if "successfully pushed" in reply:
+        # Kaggle renames jobs whose title it can't use
+        assert slug in reply
+        return True
+    assert not reply or any(reason in reply for reason in BUSY)
+    return False
+
+
+# whether the results are this job's, not an older one's under its name
+def fetch(job, home, files):
+    with tempfile.TemporaryDirectory() as folder:
+        # Kaggle sends its own log last
+        while "log downloaded" not in kaggle("output", job["slug"], "-p", folder, "--file-pattern", "|".join(files)):
+            time.sleep(60)
+        record = json.loads(Path(folder, "run.json").read_text())
+        if (record["commit"], record["command"]) != (job["commit"], job["command"]):
+            return False
+        home.mkdir()
+        for file in files:
+            shutil.copy(Path(folder, file), home)
+    return True
+
+
+def queue(jobs):
+    # finished runs are skipped after a restart
+    waiting = [(job, home, files) for job, home, files in jobs if not home.exists()]
+    running, failed, retry = [], [], 0
+    while waiting or running:
+        for job, home, files in list(running):
+            state = status(job["slug"])
+            # a new job can look missing at first
+            if state not in ("COMPLETE", "ERROR", "CANCEL"):
+                continue
+            running.remove((job, home, files))
+            if state == "COMPLETE" and fetch(job, home, files):
+                print(f"finished {home}", flush=True)
+            else:
+                failed.append(f"https://www.kaggle.com/code/{job['slug']}")
+                print(f"failed {failed[-1]}", flush=True)
+        while waiting and len(running) < SLOTS and time.time() >= retry:
+            if push(waiting[0][0]):
+                running.append(waiting.pop(0))
+            else:
+                # retrying sooner extends the rate limit
+                retry = time.time() + 600
+        time.sleep(120)
+    assert not failed, failed
+
+
+# python -m lab.kaggle < runs.txt, one run per line:
+# wide-value-5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
 if __name__ == "__main__":
-    name, branch, seed, curriculum, *panel = sys.argv[1:]
-    launch(name, branch, seed, curriculum, panel)
+    queue([prepare(*shlex.split(line)) for line in sys.stdin])

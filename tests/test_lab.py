@@ -13,14 +13,14 @@ from ai.batch import pool
 from ai.curriculum import FULL
 from ai.play import Player
 from ai.train import buffer_size
-from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
 from game.constants import BRITISH_WIN, MYSORE_WIN
 from game.replay import states
 from game.updater import get_state_winner
-from lab.kaggle import FILES, launch
+from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
+from lab.kaggle import SLOTS, prepare, queue
 from lab.match import load, match
-from lab.tournament import matchups, play
 from lab.rating import ELO, rate
+from lab.tournament import matchups, play
 
 
 class MatchTests(unittest.TestCase):
@@ -109,6 +109,50 @@ class ExperimentTests(unittest.TestCase):
         self.assertAlmostEqual(np.std(misses), 1, delta=0.15)
 
 
+# hour long jobs, five at a time, over a bad connection
+class FakeKaggle:
+    def __init__(self, broken=()):
+        self.broken = broken
+        self.clock = 0
+        self.calls = 0
+        self.jobs = {}
+        self.pushes = []
+        self.refusals = []
+
+    def sleep(self, seconds):
+        self.clock += seconds
+        assert self.clock < 100_000, "queue never ends"
+
+    def __call__(self, action, *arguments):
+        self.calls += 1
+        if self.calls % 7 == 0:
+            return "urllib3.exceptions.NameResolutionError"
+        if action == "push":
+            running = [start for _, start in self.jobs.values() if self.clock < start + 3600]
+            if len(running) == SLOTS:
+                self.refusals.append(self.clock)
+                return "Kernel push error: Maximum batch CPU session count of 5 reached."
+            source = Path(arguments[1], "kernel.py").read_text()
+            names = {}
+            exec(source.splitlines()[0], names)
+            slug = names["JOB"]["slug"]
+            self.pushes.append(slug)
+            self.jobs[slug] = names["JOB"], self.clock
+            return f"Kernel version 1 successfully pushed. https://www.kaggle.com/code/{slug}"
+        if arguments[0] not in self.jobs:
+            return "Permission 'kernels.get' was denied"
+        job, start = self.jobs[arguments[0]]
+        if action == "status":
+            # new jobs look missing at first
+            if self.clock < start + 150:
+                return "Permission 'kernels.get' was denied"
+            state = "RUNNING" if self.clock < start + 3600 else "ERROR" if job["slug"] in self.broken else "COMPLETE"
+            return f'has status "KernelWorkerStatus.{state}"'
+        for name in arguments[4].split("|"):
+            Path(arguments[2], name).write_text(json.dumps(job))
+        return "Kernel log downloaded to"
+
+
 class KaggleTests(unittest.TestCase):
     def setUp(self):
         self.addCleanup(os.chdir, os.getcwd())
@@ -125,7 +169,7 @@ class KaggleTests(unittest.TestCase):
         Path("data/experiments/idea").mkdir(parents=True)
         Path("data/experiments/idea/README.md").write_text("prediction")
         self.commit("new\n")
-        self.pushed = []
+        self.runs = [["idea", "branch", str(seed), "CURRICULUM", "v8"] for seed in range(12)]
 
     def git(self, *arguments):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test", *arguments], check=True)
@@ -135,58 +179,48 @@ class KaggleTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-q", "-m", "code")
 
-    def run_job(self, replies):
-        replies = iter(replies)
+    def play(self, fake, runs, sleep=None):
+        with patch("lab.kaggle.kaggle", fake), patch("time.sleep", sleep or fake.sleep), patch("time.time", lambda: fake.clock):
+            queue([prepare(*run) for run in runs])
 
-        def kaggle(action, *arguments):
-            expected, reply = next(replies)
-            self.assertEqual(action, expected)
-            if action == "push":
-                source = Path(arguments[1], "kernel.py").read_text()
-                self.pushed.append(source)
-                job = {}
-                exec(source.splitlines()[0], job)
-                self.job = job["JOB"]
-            if "log downloaded" in reply:
-                for name in FILES:
-                    Path(arguments[2], name).write_text(json.dumps(self.job))
-            return reply
+    def saved(self):
+        return {path.parent.name for path in Path("data/experiments/idea").glob("*/run.json")}
 
-        with patch("lab.kaggle.kaggle", kaggle), patch("time.sleep"):
-            launch("idea", "branch", "7", "CURRICULUM", ["v8"])
-        self.assertIsNone(next(replies, None))
-
-    accepted = "push", "Kernel version 1 successfully pushed. https://www.kaggle.com/code/krishs1234/tigersday-idea-7"
-    missing = "status", "Permission 'kernels.get' was denied"
-    running = "status", 'has status "KernelWorkerStatus.RUNNING"'
-    complete = "status", 'has status "KernelWorkerStatus.COMPLETE"'
-    downloaded = "output", "Kernel log downloaded to"
-
-    def test_waits_out_kaggle(self):
-        full = "push", "Kernel push error: Maximum batch CPU session count of 5 reached."
-        offline = "status", "urllib3.exceptions.NameResolutionError"
-        limited = "output", "429 Client Error"
-        self.run_job([self.missing, full, self.missing, self.accepted, self.missing, self.running, offline, self.complete, limited, self.downloaded])
-        self.assertEqual({path.name for path in Path("data/experiments/idea/7").iterdir()}, set(FILES))
+    def test_one_failure_spares_the_rest(self):
+        fake = FakeKaggle(broken=["krishs1234/tigersday-idea-3"])
+        # someone else's job holds a slot
+        fake.jobs["other"] = {}, 0
+        with self.assertRaisesRegex(AssertionError, "idea-3"):
+            self.play(fake, self.runs)
+        self.assertEqual(self.saved(), {str(seed) for seed in range(12)} - {"3"})
+        self.assertEqual({path.name for path in Path("data/experiments/idea/0").iterdir()}, {"run.json", "run.log", "games.jsonl", "final.pt2"})
+        self.assertGreaterEqual(min(np.diff(fake.refusals)), 600)
         self.assertNotIn("README", Path("data/experiments/idea/change.patch").read_text())
         # the patch turns main into the branch
         self.git("checkout", "-q", "main")
         self.git("apply", "data/experiments/idea/change.patch")
         self.assertEqual(Path("code.py").read_text(), "new\n")
 
-    def test_stops_on_failure(self):
-        failed = "status", 'has status "KernelWorkerStatus.ERROR"'
-        refused = "push", "400 Client Error: Bad Request"
-        for replies in ([self.missing, refused], [self.missing, self.accepted, failed]):
-            with self.assertRaises(AssertionError):
-                self.run_job(replies)
-        self.assertFalse(Path("data/experiments/idea/7").exists())
+    def test_restart_repeats_nothing(self):
+        fake = FakeKaggle()
 
-    def test_restart_picks_up_job(self):
-        with self.assertRaises(StopIteration):
-            self.run_job([self.missing, self.accepted])
-        self.run_job([self.running, self.complete, self.downloaded])
-        self.assertEqual(len(self.pushed), 1)
+        def interrupted(seconds):
+            fake.sleep(seconds)
+            if fake.clock > 5000:
+                raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            self.play(fake, self.runs, interrupted)
+        self.assertTrue(0 < len(self.saved()) < 12)
+        self.play(fake, self.runs)
+        self.assertEqual(self.saved(), {str(seed) for seed in range(12)})
+        self.assertEqual(len(fake.pushes), 12)
+
+    def test_mistake_stops_before_launching(self):
+        fake = FakeKaggle()
+        with self.assertRaisesRegex(AssertionError, "typo has no README"):
+            self.play(fake, self.runs + [["typo", *self.runs[0][1:]]])
+        self.assertEqual(fake.pushes, [])
 
 
 class TournamentTests(unittest.TestCase):

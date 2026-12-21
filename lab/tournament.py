@@ -1,6 +1,5 @@
 import json
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from ai.neural import MANIFEST
 from ai.play import Player
 from ai.train import WORKERS
 from lab.experiment import SIMULATIONS
-from lab.kaggle import OWNER, run
+from lab.kaggle import FILES, SLOTS, package, queue
 from lab.match import load, match, save
 from lab.rating import rate
 
@@ -19,8 +18,6 @@ ANCHOR_ELO = 1400
 # networks further apart than this teach little
 WINDOW = 300
 PAIRS = 100
-SHARDS = 5
-FILES = ["run.json", "run.log", "games.jsonl"]
 
 
 # releases close in estimated strength
@@ -33,7 +30,7 @@ def matchups(names):
 def play(folder, names, shard):
     networks = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in names}
     with pool(WORKERS) as conns, open(Path(folder, "games.jsonl"), "w") as file:
-        for first, second in matchups(names)[shard::SHARDS]:
+        for first, second in matchups(names)[shard::SLOTS]:
             rows, replays = match(conns, networks, Player(first, SIMULATIONS), Player(second, SIMULATIONS), PAIRS)
             save(file, first, second, rows, replays)
             file.flush()
@@ -60,14 +57,11 @@ def tournament(date):
     names = list(MANIFEST)
     (folder / "config.json").write_text(json.dumps(dict(names=names, window=WINDOW, pairs=PAIRS, simulations=SIMULATIONS, anchor=[ANCHOR, ANCHOR_ELO]), indent=1))
 
-    def shard(number):
-        home = folder / f"shard-{number}"
-        if not home.exists():
-            command = f"from lab.tournament import play; play('/kaggle/working', {names}, {number})"
-            run(f"{OWNER}/tigersday-tournament-{date}-{number}", "HEAD", command, home, FILES)
-
-    with ThreadPoolExecutor(SHARDS) as threads:
-        list(threads.map(shard, range(SHARDS)))
+    jobs = []
+    for shard in range(SLOTS):
+        command = f"from lab.tournament import play; play('/kaggle/working', {names}, {shard})"
+        jobs.append((package(f"tigersday-tournament-{date}-{shard}", "HEAD", command), folder / f"shard-{shard}", FILES))
+    queue(jobs)
     standings(folder)
 
 
