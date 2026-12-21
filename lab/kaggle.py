@@ -15,7 +15,7 @@ OWNER = "krishs1234"
 BUSY = ["session count", "429", "rate limited", "500 Server Error", "NameResolution", "ConnectionError", "timed out"]
 # Kaggle runs this many CPU jobs per account
 SLOTS = 5
-FILES = ["run.json", "run.log", "final.pt2"]
+FILES = ["run.json", "final.pt2"]
 
 
 def git(*arguments):
@@ -91,6 +91,8 @@ def fetch(job, home):
         home.mkdir()
         for file in FILES:
             shutil.copy(Path(folder, file), home)
+        log = json.loads(Path(folder, job["slug"].split("/")[1] + ".log").read_text())
+        (home / "run.log").write_text("".join(f"{line['time']:.0f}s {line['data']}" for line in log))
     return True
 
 
