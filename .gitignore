@@ -38,6 +38,7 @@ build/
 build
 
 **/checkpoints/
+/data/experiments/**/*.pt2
 
 __pycache__/
 *.pyc
