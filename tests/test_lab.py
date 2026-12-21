@@ -150,6 +150,8 @@ class FakeKaggle:
             return f'has status "KernelWorkerStatus.{state}"'
         for name in arguments[4].split("|"):
             Path(arguments[2], name).write_text(json.dumps(job))
+        log = [dict(stream_name="stdout", time=1.2, data="trained\n"), dict(stream_name="stdout", time=60.7, data="played\n")]
+        Path(arguments[2], job["slug"].split("/")[1] + ".log").write_text(json.dumps(log))
         return "Kernel log downloaded to"
 
 
@@ -196,6 +198,7 @@ class KaggleTests(unittest.TestCase):
             self.play(fake, self.runs)
         self.assertEqual(self.saved(), self.homes - {"data/experiments/idea/small/3"})
         self.assertEqual({path.name for path in Path("data/experiments/idea/small/0").iterdir()}, {"run.json", "run.log", "games.jsonl", "final.pt2"})
+        self.assertEqual(Path("data/experiments/idea/small/0/run.log").read_text(), "1s trained\n61s played\n")
         self.assertGreaterEqual(min(np.diff(fake.refusals)), 600)
         self.assertNotIn("README", Path("data/experiments/idea/small/change.patch").read_text())
         # the patch turns main into the branch
