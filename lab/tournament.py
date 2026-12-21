@@ -53,7 +53,7 @@ def standings(folder):
 
 
 # every release, played on Kaggle from the checked out commit
-def tournament(date):
+def tournament(date, hours):
     folder = TOURNAMENTS / date
     folder.mkdir(exist_ok=True)
     names = list(MANIFEST)
@@ -63,10 +63,10 @@ def tournament(date):
     for shard in range(SHARDS):
         command = f"from lab.tournament import play; play('/kaggle/working', {names}, {shard})"
         jobs.append((package(f"tigersday-tournament-{date}-{shard}", "HEAD", command), folder / f"shard-{shard}", FILES))
-    queue(jobs)
+    queue(jobs, hours)
     standings(folder)
 
 
-# python -m lab.tournament 20261221
+# python -m lab.tournament 20261221 4 gives up after 4 hours
 if __name__ == "__main__":
-    tournament(sys.argv[1])
+    tournament(sys.argv[1], float(sys.argv[2]))

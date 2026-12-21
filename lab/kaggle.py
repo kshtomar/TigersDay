@@ -82,11 +82,13 @@ def fetch(job, home, files):
     return True
 
 
-def queue(jobs):
+# stops after the given hours, the same command picks up where it left off
+def queue(jobs, hours):
+    deadline = time.time() + hours * 3600
     # finished runs are skipped after a restart
     jobs = [run for run in jobs if not run[1].exists()]
     pushed, failed = set(), []
-    while jobs:
+    while jobs and time.time() < deadline:
         for run in list(jobs):
             job, home, files = run
             slug = job["slug"]
@@ -106,11 +108,12 @@ def queue(jobs):
                     break
                 pushed.add(slug)
         # refused pushes count towards the rate limit, and new jobs look missing at first
-        time.sleep(600)
-    assert not failed, failed
+        time.sleep(300)
+    unfinished = [job["slug"] for job, _, _ in jobs]
+    assert not failed and not unfinished, f"failed {failed}, unfinished {unfinished}"
 
 
-# python -m lab.kaggle < runs.txt, one run per line:
+# python -m lab.kaggle 8 < runs.txt gives up after 8 hours, one run per line:
 # wide-value/5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
 if __name__ == "__main__":
-    queue([prepare(*shlex.split(line)) for line in sys.stdin])
+    queue([prepare(*shlex.split(line)) for line in sys.stdin], float(sys.argv[1]))
