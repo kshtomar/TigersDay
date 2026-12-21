@@ -144,7 +144,9 @@ class KaggleTests(unittest.TestCase):
         Path("data/experiments/idea").mkdir(parents=True)
         Path("data/experiments/idea/README.md").write_text("prediction")
         self.commit("new\n")
-        self.runs = [["idea", "branch", str(seed), "CURRICULUM", "v8"] for seed in range(12)]
+        # one README covers both arms
+        self.homes = {f"data/experiments/idea/{arm}/{seed}" for arm in ("small", "full") for seed in range(6)}
+        self.runs = [[f"idea/{arm}", "branch", str(seed), "CURRICULUM", "v8"] for arm in ("small", "full") for seed in range(6)]
 
     def git(self, *arguments):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test", *arguments], check=True)
@@ -159,21 +161,21 @@ class KaggleTests(unittest.TestCase):
             queue(runs)
 
     def saved(self):
-        return {path.parent.name for path in Path("data/experiments/idea").glob("*/run.json")}
+        return {str(path.parent) for path in Path("data/experiments").glob("*/*/*/run.json")}
 
     def test_one_failure_spares_the_rest(self):
-        fake = FakeKaggle(broken=["krishs1234/tigersday-idea-3"])
+        fake = FakeKaggle(broken=["krishs1234/tigersday-idea-small-3"])
         # someone else's job holds a slot
         fake.jobs["other"] = {}, 0
-        with self.assertRaisesRegex(AssertionError, "idea-3"):
+        with self.assertRaisesRegex(AssertionError, "idea-small-3"):
             self.play(fake, self.runs)
-        self.assertEqual(self.saved(), {str(seed) for seed in range(12)} - {"3"})
-        self.assertEqual({path.name for path in Path("data/experiments/idea/0").iterdir()}, set(FILES))
+        self.assertEqual(self.saved(), self.homes - {"data/experiments/idea/small/3"})
+        self.assertEqual({path.name for path in Path("data/experiments/idea/small/0").iterdir()}, set(FILES))
         self.assertGreaterEqual(min(np.diff(fake.refusals)), 600)
-        self.assertNotIn("README", Path("data/experiments/idea/change.patch").read_text())
+        self.assertNotIn("README", Path("data/experiments/idea/small/change.patch").read_text())
         # the patch turns main into the branch
         self.git("checkout", "-q", "main")
-        self.git("apply", "data/experiments/idea/change.patch")
+        self.git("apply", "data/experiments/idea/small/change.patch")
         self.assertEqual(Path("code.py").read_text(), "new\n")
 
     def test_restart_repeats_nothing(self):
@@ -188,13 +190,13 @@ class KaggleTests(unittest.TestCase):
             self.play(fake, self.runs, interrupted)
         self.assertTrue(0 < len(self.saved()) < 12)
         self.play(fake, self.runs)
-        self.assertEqual(self.saved(), {str(seed) for seed in range(12)})
+        self.assertEqual(self.saved(), self.homes)
         self.assertEqual(len(fake.pushes), 12)
 
     def test_mistake_stops_before_launching(self):
         fake = FakeKaggle()
         with self.assertRaisesRegex(AssertionError, "typo has no README"):
-            self.play(fake, self.runs + [["typo", *self.runs[0][1:]]])
+            self.play(fake, self.runs + [["typo/small", *self.runs[0][1:]]])
         self.assertEqual(fake.pushes, [])
 
 

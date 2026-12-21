@@ -38,17 +38,19 @@ def status(slug):
 
 # everything a run needs, fixed before the queue starts
 def prepare(name, branch, seed, curriculum, *panel):
-    home = EXPERIMENTS / name
+    experiment, arm = name.split("/")
     # write down the prediction first
-    assert (home / "README.md").exists(), f"{name} has no README.md"
+    assert (EXPERIMENTS / experiment / "README.md").exists(), f"{experiment} has no README.md"
+    home = EXPERIMENTS / experiment / arm
+    home.mkdir(exist_ok=True)
     base = git("merge-base", "origin/main", branch).strip()
     # results committed on the branch aren't part of the change
     patch = git("diff", "--binary", base, branch, "--", ".", ":!data")
     if patch:
-        # changed code is a new experiment
+        # changed code is a new arm
         assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch, f"{name} changed code"
         (home / "change.patch").write_text(patch)
-    title = f"tigersday-{name}-{seed}"
+    title = f"tigersday-{experiment}-{arm}-{seed}"
     assert len(title) <= 50, title
     command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
     job = dict(slug=f"{OWNER}/{title}", repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
@@ -119,6 +121,6 @@ def queue(runs):
 
 
 # python -m lab.kaggle < runs.txt, one run per line:
-# wide-value-5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
+# wide-value/5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
 if __name__ == "__main__":
     queue([shlex.split(line) for line in sys.stdin])
