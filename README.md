@@ -117,7 +117,6 @@ lab/       Research logs and findings
 papers/    External literature
 data/      Reusable datasets
 
-api/       FastAPI endpoint for Vercel
 server.py  Local endpoint
 ```
 
