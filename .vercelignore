@@ -8,3 +8,5 @@ ai/heatmap.py
 *.pt2
 arena_log.txt
 replay_log.txt
+server.py
+requirements.txt
