@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from lab.experiment import EXPERIMENTS
+from lab.constants import EXPERIMENTS
 
 REPO = "https://github.com/kshtomar/TigersDay"
 OWNER = "krishs1234"

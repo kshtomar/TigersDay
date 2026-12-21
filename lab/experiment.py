@@ -8,10 +8,10 @@ from ai.batch import pool
 from ai.curriculum import CURRICULUM
 from ai.play import Player
 from ai.train import WORKERS, simturns, train
+from lab.constants import EXPERIMENTS
 from lab.match import match
 from lab.rating import rate
 
-EXPERIMENTS = Path("data/experiments")
 # set by lab/Protocol.md
 SIMULATIONS = 400
 PAIRS = 250
