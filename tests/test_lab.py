@@ -1,4 +1,7 @@
 import json
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from dataclasses import replace
@@ -12,6 +15,7 @@ from ai.curriculum import FULL
 from ai.play import Player
 from ai.train import buffer_size
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
+from lab.kaggle import prepare, queue
 from lab.match import match
 from lab.rating import ELO, rate
 
@@ -79,6 +83,167 @@ class ExperimentTests(unittest.TestCase):
             misses.append((gain - 40) / error)
         self.assertAlmostEqual(np.mean(misses), 0, delta=0.25)
         self.assertAlmostEqual(np.std(misses), 1, delta=0.15)
+
+
+# hour long jobs, five at a time, over a bad connection
+class FakeKaggle:
+    def __init__(self, broken=None, hung=None):
+        # fails the first time
+        self.broken = broken
+        # its push goes through, but never answers
+        self.hung = hung
+        self.offline = np.inf
+        self.clock = 0
+        self.rng = np.random.default_rng(0)
+        self.jobs = {}
+        self.pushes = []
+        self.refusals = []
+
+    def sleep(self, seconds):
+        self.clock += seconds
+        assert self.clock < 30_000, "queue never ends"
+
+    def __call__(self, action, *arguments):
+        if action == "push":
+            names = {}
+            exec(Path(arguments[1], "kernel.py").read_text().splitlines()[0], names)
+            slug = names["JOB"]["slug"]
+            if sum(self.clock < start + 3600 for _, start in self.jobs.values()) == 5:
+                self.refusals.append((self.clock, slug))
+                return "Kernel push error: Maximum batch CPU session count of 5 reached."
+            self.pushes.append(slug)
+            self.jobs[slug] = names["JOB"], self.clock
+            if slug == self.hung:
+                self.clock += 300
+                return ""
+            return f"Kernel version 1 successfully pushed. https://www.kaggle.com/code/{slug}"
+        if self.rng.random() < 0.15 or self.clock > self.offline:
+            return "urllib3.exceptions.NameResolutionError"
+        if arguments[0] not in self.jobs:
+            return "404 Client Error" if arguments[0] in [slug for _, slug in self.refusals] else "Permission 'kernels.get' was denied"
+        job, start = self.jobs[arguments[0]]
+        broken = job["slug"] == self.broken and self.pushes.count(self.broken) == 1
+        if action == "status":
+            # new jobs look missing at first
+            if self.clock < start + 150:
+                return "Permission 'kernels.get' was denied"
+            state = "RUNNING" if self.clock < start + 3600 else "ERROR" if broken else "COMPLETE"
+            return f'has status "KernelWorkerStatus.{state}"'
+        for name in ["final.pt2"] if broken else ["final.pt2", "run.json"]:
+            Path(arguments[2], name).write_text(json.dumps(job))
+        log = [dict(stream_name="stdout", time=1.2, data="trained\n"), dict(stream_name="stdout", time=60.7, data="played\n")]
+        Path(arguments[2], job["slug"].split("/")[1] + ".log").write_text(json.dumps(log))
+        return "Kernel log downloaded to"
+
+
+class KaggleTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        kernel = Path("lab/kernel.py").read_text()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        os.chdir(folder.name)
+        Path("lab").mkdir()
+        Path("lab/kernel.py").write_text(kernel)
+        self.git("init", "-q", "-b", "main")
+        self.commit("old\n")
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        self.git("checkout", "-q", "-b", "branch")
+        Path("data/experiments/idea").mkdir(parents=True)
+        Path("data/experiments/idea/README.md").write_text("prediction")
+        self.commit("new\n")
+        # one README covers both arms
+        self.homes = {f"data/experiments/idea/{arm}/{seed}" for arm in ("small", "full") for seed in range(6)}
+        self.runs = [[f"idea/{arm}", "branch", str(seed), "CURRICULUM", "v8"] for arm in ("small", "full") for seed in range(6)]
+
+    def git(self, *arguments):
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test", *arguments], check=True)
+
+    def commit(self, code):
+        Path("code.py").write_text(code)
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "code")
+
+    def play(self, fake, runs, hours=2):
+        with patch("lab.kaggle.kaggle", fake), patch("time.sleep", fake.sleep), patch("time.time", lambda: fake.clock):
+            queue([prepare(*run) for run in runs], hours)
+
+    def saved(self):
+        return {str(path.parent) for path in Path("data/experiments").glob("*/*/*/run.json")}
+
+    def test_slots_stay_full(self):
+        fake = FakeKaggle()
+        self.play(fake, self.runs)
+        self.assertEqual(self.saved(), self.homes)
+        # three hours of work, nothing refused
+        self.assertLess(fake.clock, 3.2 * 3600)
+        self.assertEqual(fake.refusals, [])
+        self.assertEqual({path.name for path in Path("data/experiments/idea/small/0").iterdir()}, {"run.json", "run.log", "final.pt2"})
+        self.assertEqual(Path("data/experiments/idea/small/0/run.log").read_text(), "1s trained\n61s played\n")
+        self.assertNotIn("README", Path("data/experiments/idea/small/change.patch").read_text())
+        # the patch turns main into the branch
+        self.git("checkout", "-q", "main")
+        self.git("apply", "data/experiments/idea/small/change.patch")
+        self.assertEqual(Path("code.py").read_text(), "new\n")
+
+    def test_waits_for_other_sessions(self):
+        fake = FakeKaggle()
+        fake.jobs["other"] = {}, 0
+        self.play(fake, self.runs)
+        self.assertEqual(self.saved(), self.homes)
+        self.assertGreaterEqual(min(np.diff([clock for clock, _ in fake.refusals])), 600)
+
+    def test_failure_stops_and_restart_retries_it(self):
+        broken = "krishs1234/idea-small-3"
+        fake = FakeKaggle(broken=broken)
+        with self.assertRaisesRegex(AssertionError, "idea-small-3 failed, see (.*)/run.log") as stop:
+            self.play(fake, self.runs)
+        self.assertLess(fake.clock - fake.jobs[broken][1], 3600 + 600)
+        # what it trained is still there
+        self.assertTrue(Path(str(stop.exception).split("see ")[1]).with_name("final.pt2").exists())
+        self.play(fake, self.runs)
+        self.assertEqual(self.saved(), self.homes)
+        # nothing else ran twice
+        self.assertEqual((len(fake.pushes), fake.pushes.count(broken)), (13, 2))
+
+    def test_hung_push_is_not_repeated(self):
+        fake = FakeKaggle(hung="krishs1234/idea-small-3")
+        with self.assertRaisesRegex(AssertionError, "idea-small-3 wasn't pushed"):
+            self.play(fake, self.runs)
+        self.play(fake, self.runs)
+        self.assertEqual(self.saved(), self.homes)
+        self.assertEqual(len(fake.pushes), 12)
+
+    def test_silence_and_slow_jobs_stop(self):
+        fake = FakeKaggle()
+        fake.offline = 1000
+        with self.assertRaisesRegex(AssertionError, "stopped answering"):
+            self.play(fake, self.runs)
+        self.assertLess(fake.clock, 2000)
+        with self.assertRaisesRegex(AssertionError, "taking over 0.5 hours"):
+            self.play(FakeKaggle(), self.runs, hours=0.5)
+
+    def test_mistakes_stop_before_launching(self):
+        fake = FakeKaggle()
+        for name, reason in [("typo/small", "no README"), ("idea/" + "x" * 50, "idea-xxx"), ("idea/a_b", "a_b")]:
+            with self.assertRaisesRegex(AssertionError, reason):
+                self.play(fake, self.runs + [[name, *self.runs[0][1:]]])
+        self.assertEqual(fake.pushes, [])
+
+    def test_results_match_their_code(self):
+        fake = FakeKaggle()
+        name, *rest = self.runs[0]
+        # code can be fixed until there are results
+        prepare(name, *rest)
+        self.commit("fixed\n")
+        self.play(fake, self.runs[:1])
+        shutil.rmtree(f"data/experiments/{name}/0")
+        with self.assertRaisesRegex(AssertionError, "older run"):
+            self.play(fake, [[name, *rest[:-1], "v9"]])
+        self.play(fake, self.runs[:1])
+        self.commit("newer\n")
+        with self.assertRaisesRegex(AssertionError, "changed code"):
+            self.play(fake, self.runs[1:2])
 
 
 if __name__ == "__main__":
