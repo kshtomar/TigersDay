@@ -85,13 +85,15 @@ def queue(runs, hours):
             slug = job["slug"]
             state = kaggle("status", slug)
             broken = "Status.ERROR" in state or "Status.CANCEL" in state
+            # a refused push leaves a job that was never run, which is a 404
+            missing = "'kernels.get' was denied" in state or "404 Client Error" in state
             if broken and slug in pushed:
                 failed.append(slug)
                 jobs.remove((job, home))
             elif "Status.COMPLETE" in state and fetch(job, home):
                 jobs.remove((job, home))
             # pushing a running job would restart it
-            elif broken or "'kernels.get' was denied" in state:
+            elif broken or missing:
                 if not push(job):
                     # whatever the reason, let another job try next round
                     jobs.remove((job, home))
