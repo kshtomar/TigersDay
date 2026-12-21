@@ -27,14 +27,7 @@ call(sys.executable, "-m", "ai.native.build", "build_ext", "--inplace", stdout=s
 
 os.environ.update(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
 command = f"from lab.experiment import experiment, scaled; experiment('{output}', {job['seed']}, scaled({job['budget']}, {job['sims']}), {job['panel']})"
-with (output / "run.log").open("w") as log:
-    process = subprocess.Popen([sys.executable, "-u", "-c", command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for line in process.stdout:
-        log.write(line)
-        print(line, end="", flush=True)
-    status = process.wait()
-    if status:
-        sys.exit(status)
+call(sys.executable, "-u", "-c", command)
 
 cpu = next(line for line in open("/proc/cpuinfo") if "model name" in line).partition(":")[2].strip()
 results = json.loads((output / "results.json").read_text())

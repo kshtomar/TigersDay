@@ -1,4 +1,4 @@
-# python -m lab.kaggle < runs.txt
+# python -m lab.kaggle 3 < runs.txt  # maximum hours per kernel
 # idea/arm branch seed simturns simulations opponents...
 # wide-value/small wide-value 520100 5.6e6 50 v16 v17 v18 v19beta
 import asyncio
@@ -16,7 +16,7 @@ EXPERIMENTS = Path("data/experiments")
 OWNER = "krishs1234"
 SLOTS = 5
 PUSHES_PER_HOUR = 15
-FILES = ("run.json", "run.log", "final.pt2")
+FAILED = ("ERROR", "CANCEL_ACKNOWLEDGED")
 
 @cache
 def git(*args):
@@ -40,10 +40,8 @@ def prepare(name, branch, seed, budget, sims, *panel):
     job = dict(title=title, base=base, commit=commit, seed=seed, budget=budget, sims=sims, panel=list(panel))
     change = home / "change.patch"
     patch = git("diff", "--binary", base, commit, "--", ".", ":!data")
-    if not change.exists():
-        home.mkdir(exist_ok=True)
-        change.write_text(patch)
-    assert change.read_text() == patch, change
+    if any(home.glob("*/run.json")):
+        assert change.read_text() == patch, change
     return job, home / str(seed), patch
 
 async def kaggle(*args):
@@ -57,97 +55,112 @@ def delay(history, now):
         return 0
     return max(0, history[-PUSHES_PER_HOUR] + 3600 - now)
 
-async def submit(job, patch, ticket):
-    slug = f"{OWNER}/{ticket.name}"
-    metadata = dict(id=slug, title=ticket.name, code_file="kernel.py", language="python", kernel_type="script", is_private=True, enable_internet=True)
-    ledger = ticket.parent / "pushes"
+async def status(slug):
+    reply = await kaggle("status", slug)
+    if "404 Client Error" in reply or "kernels.get' was denied" in reply:
+        return "MISSING"
+    match = re.search(r"KernelWorkerStatus\.(\w+)", reply)
+    assert match, (slug, reply)
+    return match[1]
+
+async def submit(job, patch, ledger):
+    slug = f"{OWNER}/{job['title']}"
+    metadata = dict(id=slug, title=job["title"], code_file="kernel.py", language="python", kernel_type="script", is_private=True, enable_internet=True)
     history, until = json.loads(ledger.read_text()) if ledger.exists() else ([], 0)
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "kernel-metadata.json").write_text(json.dumps(metadata))
         Path(folder, "kernel.py").write_text(f"{job = !r}\n{patch = !r}\n" + Path("lab/kernel.py").read_text())
         while True:
-            wait = max(delay(history, time.time()), until - time.time())
+            wait = max(delay([t for t, _ in history], time.time()), until - time.time())
             print(f"{slug} submitting in {wait:.0f}s", flush=True)
             if wait:
                 await asyncio.sleep(wait)
-            history = [*history, time.time()][-PUSHES_PER_HOUR:]
+            start = time.time()
+            history = [*history, (start, slug)][-PUSHES_PER_HOUR:]
             ledger.write_text(json.dumps([history, 0]))
-            # Record before pushing so an interrupted submission is never repeated.
-            ticket.write_text(json.dumps(job))
             reply = await kaggle("push", "-p", folder)
             print(reply, flush=True)
             if "successfully pushed" in reply:
                 assert reply.rstrip().rstrip("/").endswith("/" + slug), (slug, reply)
-                return
+                return start
             limited = "429 Client Error" in reply or "Too Many Requests" in reply
-            assert limited or "session count" in reply, (slug, reply, ticket)
+            assert limited or "session count" in reply, (slug, reply)
             until = time.time() + (1800 if limited else 180)
+            history[-1] = (start, None)
             ledger.write_text(json.dumps([history, until]))
-            ticket.unlink()
 
-async def monitor(ticket):
-    while True:
-        reply = await kaggle("status", f"{OWNER}/{ticket.name}")
-        match = re.search(r"KernelWorkerStatus\.(\w+)", reply)
-        status = match[1] if match else None
-        if status == "COMPLETE":
-            return
-        if status in ("ERROR", "CANCEL_ACKNOWLEDGED"):
-            ticket.unlink()
-        missing = "404 Client Error" in reply or "kernels.get' was denied" in reply
-        pending = not status and missing and time.time() - ticket.stat().st_mtime < 300
-        assert pending or status in ("RUNNING", "QUEUED"), (ticket, reply)
-        await asyncio.sleep(30)
-
-async def download(job, home):
+async def download(job, home, failed=False):
     slug = f"{OWNER}/{job['title']}"
+    home.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=home.parent) as folder:
         output = Path(folder, "output")
-        reply = await kaggle("output", slug, "-p", str(output), "--file-pattern", "|".join(map(re.escape, FILES)))
-        assert all((output / name).is_file() for name in FILES), (slug, reply)
-        assert json.loads((output / "run.json").read_text())["job"] == job, slug
-        for extra in output.glob("*.log"):
-            if extra.name not in FILES:
-                extra.unlink()
+        reply = await kaggle("output", slug, "-p", output, "--file-pattern", r"run\.json|final\.pt2")
+        log = output / f"{job['title']}.log"
+        if log.exists():
+            lines = json.loads(log.read_text())
+            (output / "run.log").write_text("".join(f"{line['time']:.0f}s {line['data']}" for line in lines))
+            log.unlink()
+        if not failed:
+            assert (output / "final.pt2").is_file() and (output / "run.log").is_file(), (slug, reply)
+            assert json.loads((output / "run.json").read_text())["job"] == job, slug
         output.rename(home)
+    assert not failed, f"{slug} failed, see {home}"
     print(f"finished {home}", flush=True)
 
-async def queue(runs, state):
-    slots = asyncio.Semaphore(SLOTS)
-    pushes = asyncio.Lock()
+async def queue(runs, state, hours):
+    assert runs and 0 < hours < float("inf"), "expected runs and positive hours"
+    slots, pushes = asyncio.Semaphore(SLOTS), asyncio.Lock()
+    ledger = state / "pushes.json"
+    history = json.loads(ledger.read_text())[0] if ledger.exists() else []
+    recent = {slug: t for t, slug in history}
 
-    async def run(ticket, job, home, patch):
+    async def run(slug, job, home, patch):
         async with slots:
-            if not ticket.exists():
+            current = await status(slug)
+            start = recent.get(slug, 0)
+            failures = state / "failed" / job["title"]
+            # A new kernel can still look missing after a restart.
+            missing = current == "MISSING" and time.time() - start >= 300
+            retry = current in FAILED and (failures / str(start)).exists()
+            if missing or retry:
                 async with pushes:
-                    await submit(job, patch, ticket)
+                    start = await submit(job, patch, ledger)
+                current = "QUEUED"
+            observed = start or time.time()
+            while current in ("QUEUED", "RUNNING", "MISSING"):
+                elapsed = time.time() - observed
+                assert current != "MISSING" or elapsed < 300, f"{slug} never appeared"
+                assert elapsed < hours * 3600, f"{slug} exceeded {hours} hours"
                 await asyncio.sleep(30)
-            await monitor(ticket)
+                current = await status(slug)
+            assert current in ("COMPLETE", *FAILED), (slug, current)
+            if current in FAILED:
+                await download(job, failures / str(start), True)
         await download(job, home)
-        ticket.unlink()
 
-    pending = {}
-    assert runs, "expected runs on stdin"
+    pending, changes = {}, {}
     for args in runs:
         job, home, patch = prepare(*args)
-        ticket = state / job["title"]
+        slug = f"{OWNER}/{job['title']}"
+        previous = changes.setdefault(home.parent, patch)
+        assert previous == patch, home.parent
         if home.exists():
             assert json.loads((home / "run.json").read_text())["job"] == job, home
             continue
-        if ticket.exists():
-            assert json.loads(ticket.read_text()) == job, ticket
-        assert ticket not in pending, ticket
-        pending[ticket] = job, home, patch
-    # Reattach to existing kernels before filling vacancies.
+        assert slug not in pending, slug
+        pending[slug] = job, home, patch
+    for arm, patch in changes.items():
+        arm.mkdir(exist_ok=True)
+        (arm / "change.patch").write_text(patch)
     async with asyncio.TaskGroup() as group:
-        for ticket in sorted(pending, key=lambda path: not path.exists()):
-            group.create_task(run(ticket, *pending[ticket]))
+        for slug in sorted(pending, key=lambda slug: slug not in recent):
+            group.create_task(run(slug, *pending[slug]))
 
 if __name__ == "__main__":
-    if not __debug__:
-        sys.exit("Run without -O for preflight checks")
+    if not __debug__ or len(sys.argv) != 2:
+        sys.exit("Usage: python -m lab.kaggle HOURS < runs.txt")
     state = Path(git("rev-parse", "--git-common-dir"), "kaggle")
     state.mkdir(exist_ok=True)
     with (state / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        asyncio.run(queue([line.split() for line in sys.stdin if line.strip()], state))
+        asyncio.run(queue([line.split() for line in sys.stdin if line.strip()], state, float(sys.argv[1])))
