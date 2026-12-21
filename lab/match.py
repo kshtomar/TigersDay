@@ -1,3 +1,5 @@
+import json
+
 from ai.batch import run
 from ai.curriculum import stage_full_game
 from game.constants import BRITISH_WIN, MYSORE_WIN
@@ -15,6 +17,24 @@ def match(pool, networks, first, second, pairs):
     # British player first
     sides = (first, second), (second, first)
     jobs = [(start, players, seed, TEMPERATURE_CUTOFF) for seed in seeds for players in sides]
-    winners = [winner for winner, _, _ in run(pool, networks, jobs)]
+    games = run(pool, networks, jobs)
+    winners = [winner for winner, _, _ in games]
+    replays = [replay for _, replay, _ in games]
     # first's wins as British, as Mysore
-    return [[british == BRITISH_WIN, mysore == MYSORE_WIN] for british, mysore in zip(winners[::2], winners[1::2])]
+    rows = [[british == BRITISH_WIN, mysore == MYSORE_WIN] for british, mysore in zip(winners[::2], winners[1::2])]
+    return rows, list(zip(replays[::2], replays[1::2]))
+
+
+# one line per seed, with both games' moves and luck
+def save(file, first, second, rows, replays):
+    for row, pair in zip(rows, replays, strict=True):
+        file.write(json.dumps(dict(first=first, second=second, wins=row, replays=pair)) + "\n")
+
+
+# who played who to their match results
+def load(path):
+    results = {}
+    for line in open(path):
+        game = json.loads(line)
+        results.setdefault((game["first"], game["second"]), []).append(game["wins"])
+    return results

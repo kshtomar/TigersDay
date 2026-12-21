@@ -14,10 +14,14 @@ from ai.batch import pool
 from ai.curriculum import FULL
 from ai.play import Player
 from ai.train import buffer_size
+from game.constants import BRITISH_WIN, MYSORE_WIN
+from game.replay import states
+from game.updater import get_state_winner
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
 from lab.kaggle import prepare, queue
-from lab.match import match
+from lab.match import load, match
 from lab.rating import ELO, rate
+from lab.tournament import matchups, play
 
 
 class MatchTests(unittest.TestCase):
@@ -26,13 +30,17 @@ class MatchTests(unittest.TestCase):
         networks = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in names}
         first, second = (Player(name, 10) for name in names)
         with pool(2) as workers:
-            rows = match(workers, networks, first, second, 8)
-            swapped = match(workers, networks, second, first, 8)
+            rows, replays = match(workers, networks, first, second, 8)
+            swapped, _ = match(workers, networks, second, first, 8)
         # faction alone must not decide every game
         self.assertNotEqual(rows, swapped)
         for row, other in zip(rows, swapped, strict=True):
             # same two games, sides swapped
             self.assertEqual(row, [not won for won in reversed(other)])
+        # saved moves replay to the same winners
+        for (british, mysore), (first_british, first_mysore) in zip(rows, replays):
+            self.assertEqual(get_state_winner(list(states(first_british))[-1]) == BRITISH_WIN, british)
+            self.assertEqual(get_state_winner(list(states(first_mysore))[-1]) == MYSORE_WIN, mysore)
 
 
 class RatingTests(unittest.TestCase):
@@ -52,6 +60,23 @@ class RatingTests(unittest.TestCase):
         np.testing.assert_allclose(np.mean(misses, axis=0), 0, atol=0.25)
         np.testing.assert_allclose(np.std(misses, axis=0), 1, atol=0.15)
 
+    def test_linear_errors_cover_truth(self):
+        rng = np.random.default_rng(0)
+        truth = dict(zip("abcdef", [0, -400, -250, -100, 100, 250]))
+        mysore, slope = -40, -0.4
+        misses = []
+        for _ in range(100):
+            results = {}
+            for first, second in zip("abcdef", "bcdefa"):
+                gap = truth[first] - truth[second]
+                advantage = mysore + slope * (truth[first] + truth[second]) / 2
+                chances = 1 / (1 + np.exp(-np.array([gap - advantage, gap + advantage]) / ELO))
+                results[first, second] = (rng.random((200, 2)) < chances).tolist()
+            ratings, fitted, steepness = rate(results, "a", linear=True)
+            misses.append([(ratings["f"][0] - truth["f"]) / ratings["f"][1], (fitted[0] - mysore) / fitted[1], (steepness[0] - slope) / steepness[1]])
+        np.testing.assert_allclose(np.mean(misses, axis=0), 0, atol=0.3)
+        np.testing.assert_allclose(np.std(misses, axis=0), 1, atol=0.2)
+
 
 class ExperimentTests(unittest.TestCase):
     # SIMS_SWEEP_RESULTS.md
@@ -64,8 +89,8 @@ class ExperimentTests(unittest.TestCase):
     def test_experiment_plays_panel(self):
         with tempfile.TemporaryDirectory() as folder:
             experiment(folder, 3, [replace(FULL, games=18, sims=10)], ["v8", "v11"])
-            results = json.loads(Path(folder, "results.json").read_text())
-        self.assertEqual({name: np.shape(rows) for name, rows in results.items()}, {"v8": (2, 2), "v11": (2, 2)})
+            results = load(Path(folder, "games.jsonl"))
+        self.assertEqual({name: np.shape(rows) for name, rows in results.items()}, {("network", "v8"): (2, 2), ("network", "v11"): (2, 2)})
 
     def test_errors_cover_seeds_and_matchups(self):
         rng = np.random.default_rng(0)
@@ -244,6 +269,18 @@ class KaggleTests(unittest.TestCase):
         self.commit("newer\n")
         with self.assertRaisesRegex(AssertionError, "changed code"):
             self.play(fake, self.runs[1:2])
+
+
+class TournamentTests(unittest.TestCase):
+    @patch.multiple("lab.tournament", PAIRS=1, SIMULATIONS=5)
+    def test_shards_play_every_matchup_once(self):
+        names = ["v8", "v11", "v12", "v13", "v14"]
+        played = []
+        with tempfile.TemporaryDirectory() as folder:
+            for shard in range(5):
+                play(folder, names, shard)
+                played += load(Path(folder, "games.jsonl"))
+        self.assertEqual(sorted(played), sorted(matchups(names)))
 
 
 if __name__ == "__main__":

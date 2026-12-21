@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -8,7 +7,7 @@ from ai.batch import pool
 from ai.curriculum import CURRICULUM
 from ai.play import Player
 from ai.train import WORKERS, simturns, train
-from lab.match import match
+from lab.match import load as games, match, save
 from lab.rating import rate
 
 EXPERIMENTS = Path("data/experiments")
@@ -30,13 +29,12 @@ def scaled(budget, sims):
 def evaluate(folder, network, panel):
     networks = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in panel}
     networks["network"] = network
-    results = {}
-    with pool(WORKERS) as conns:
+    with pool(WORKERS) as conns, open(Path(folder, "games.jsonl"), "w") as file:
         for opponent in panel:
             players = Player("network", SIMULATIONS), Player(opponent, SIMULATIONS)
-            results[opponent] = match(conns, networks, *players, PAIRS)
-            print(f"{opponent} | win rate {np.mean(results[opponent]):.3f}", flush=True)
-    Path(folder, "results.json").write_text(json.dumps(results))
+            rows, replays = match(conns, networks, *players, PAIRS)
+            save(file, "network", opponent, rows, replays)
+            print(f"{opponent} | win rate {np.mean(rows):.3f}", flush=True)
 
 
 def experiment(folder, seed, curriculum, panel):
@@ -44,9 +42,12 @@ def experiment(folder, seed, curriculum, panel):
     evaluate(folder, Path(folder, "final.pt2").read_bytes(), panel)
 
 
-# every seed's results
+# every seed's results by opponent
 def load(name):
-    return [json.loads(path.read_text())["results"] for path in EXPERIMENTS.glob(f"{name}/*/run.json")]
+    runs = []
+    for path in EXPERIMENTS.glob(f"{name}/*/games.jsonl"):
+        runs.append({second: rows for (_, second), rows in games(path).items()})
+    return runs
 
 
 # Elo gain and its standard error, from each seed's results

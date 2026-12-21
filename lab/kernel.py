@@ -31,5 +31,5 @@ env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_TH
 call(sys.executable, "-u", "-c", JOB["command"], env=env)
 
 del JOB["patch"]
-record = dict(JOB, cpu=cpu, minutes=round((time.time() - start) / 60, 1), results=json.loads((OUTPUT / "results.json").read_text()))
+record = dict(JOB, cpu=cpu, minutes=round((time.time() - start) / 60, 1))
 (OUTPUT / "run.json").write_text(json.dumps(record))

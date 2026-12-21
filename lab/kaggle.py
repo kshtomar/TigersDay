@@ -12,7 +12,7 @@ from lab.experiment import EXPERIMENTS
 
 REPO = "https://github.com/kshtomar/TigersDay"
 OWNER = "krishs1234"
-FILES = "run.json|final.pt2"
+FILES = "run.json|games.jsonl|final.pt2"
 # Kaggle runs this many CPU jobs per account
 SLOTS = 5
 FAILED = "ERROR", "CANCEL_ACKNOWLEDGED"
@@ -28,26 +28,34 @@ def kaggle(*arguments):
     return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
 
 
-# everything a run needs, fixed before the queue starts
+def change(branch):
+    base = git("merge-base", "origin/main", branch).strip()
+    # results committed on the branch aren't part of the change
+    return base, git("diff", "--binary", base, branch, "--", ".", ":!data")
+
+
+# a command to run on the branch's code
+def package(title, branch, command):
+    # Kaggle renames jobs whose title it can't use
+    assert len(title) <= 50 and re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", title), title
+    base, patch = change(branch)
+    return dict(slug=f"{OWNER}/{title}", repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
+
+
+# an experiment's job and its folder
 def prepare(name, branch, seed, curriculum, *panel):
     experiment, arm = name.split("/")
     # write down the prediction first
     assert (EXPERIMENTS / experiment / "README.md").exists(), f"{experiment} has no README.md"
     home = EXPERIMENTS / experiment / arm
     home.mkdir(exist_ok=True)
-    base = git("merge-base", "origin/main", branch).strip()
-    # results committed on the branch aren't part of the change
-    patch = git("diff", "--binary", base, branch, "--", ".", ":!data")
+    _, patch = change(branch)
     if patch:
         # once it has results, changed code is a new arm
         assert not list(home.glob("*/run.json")) or (home / "change.patch").read_text() == patch, f"{name} changed code"
         (home / "change.patch").write_text(patch)
-    title = f"{experiment}-{arm}-{seed}"
-    # Kaggle renames jobs whose title it can't use
-    assert len(title) <= 50 and re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", title), title
     command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
-    job = dict(slug=f"{OWNER}/{title}", repo=REPO, base=base, commit=git("rev-parse", branch).strip(), command=command, patch=patch)
-    return job, home / seed
+    return package(f"{experiment}-{arm}-{seed}", branch, command), home / seed
 
 
 # None if Kaggle didn't answer
