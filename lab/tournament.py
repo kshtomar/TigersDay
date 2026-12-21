@@ -8,7 +8,7 @@ from ai.neural import MANIFEST
 from ai.play import Player
 from ai.train import WORKERS
 from lab.experiment import SIMULATIONS
-from lab.kaggle import FILES, package, queue
+from lab.kaggle import SLOTS, package, queue
 from lab.match import load, match, save
 from lab.rating import rate
 
@@ -18,8 +18,6 @@ ANCHOR_ELO = 1400
 # networks further apart than this teach little
 WINDOW = 300
 PAIRS = 100
-# Kaggle runs this many CPU jobs per account
-SHARDS = 5
 
 
 # releases close in estimated strength
@@ -32,7 +30,7 @@ def matchups(names):
 def play(folder, names, shard):
     networks = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in names}
     with pool(WORKERS) as conns, open(Path(folder, "games.jsonl"), "w") as file:
-        for first, second in matchups(names)[shard::SHARDS]:
+        for first, second in matchups(names)[shard::SLOTS]:
             rows, replays = match(conns, networks, Player(first, SIMULATIONS), Player(second, SIMULATIONS), PAIRS)
             save(file, first, second, rows, replays)
             file.flush()
@@ -60,13 +58,13 @@ def tournament(date, hours):
     (folder / "config.json").write_text(json.dumps(dict(names=names, window=WINDOW, pairs=PAIRS, simulations=SIMULATIONS, anchor=[ANCHOR, ANCHOR_ELO]), indent=1))
 
     jobs = []
-    for shard in range(SHARDS):
+    for shard in range(SLOTS):
         command = f"from lab.tournament import play; play('/kaggle/working', {names}, {shard})"
-        jobs.append((package(f"tigersday-tournament-{date}-{shard}", "HEAD", command), folder / f"shard-{shard}", FILES))
+        jobs.append((package(f"tournament-{date}-{shard}", "HEAD", command), folder / f"shard-{shard}"))
     queue(jobs, hours)
     standings(folder)
 
 
-# python -m lab.tournament 20261221 4 gives up after 4 hours
+# python -m lab.tournament 20261221 4, if no job should take over 4 hours
 if __name__ == "__main__":
     tournament(sys.argv[1], float(sys.argv[2]))
