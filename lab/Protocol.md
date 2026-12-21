@@ -29,7 +29,7 @@ Additional seeds and full scale promotion belong to the same idea and tag.
 
 ## Control
 
-Experimental scale recipe from latest versioned release, in ai/models/manifest.
+Experimental scale recipe on main.
 Add tested idea to that recipe.
 
 Usually this will already have been run.
@@ -43,12 +43,13 @@ Games with 400 simulations, temperature 1 for 6 moves, root noise off.
 Use opponents from versioned releases, the models in ai/models/manifest.
 Choose opponents near to the anticipated playing strength of the experiment. These are more statistically informative.
 Make sure your opponents are unrelated. For example, in distillation or finetuning, the parent is not an appropriate opponent.
+Opponents must be the same for control and experiment.
 
 ## Promotion
 
 How to know if a method is worth using?
 
-After the first run, check gain versus control.
+After the first run, compare Elo gain versus control.
 Thresholds for decision:
 +40 promote
 +10 drop
@@ -67,24 +68,54 @@ Else consider as option for versioned release.
 
 A run's rating has three independent sources of noise ([evidence](../SEED_NOISE_RESULTS.md)):
 
-- **Seed: SD 17 Elo** from different training RNG seed.
-- **Matchup: SD 12.5 Elo per opponent** from non transitivity against opponents.
+- **Seed: SD 19 Elo** from different training RNG seed.
+- **Matchup: SD 13 Elo per opponent** from non transitivity against opponents.
 - **Evaluation: SD 11 Elo per 500-pair match** from binomial sampling in match games.
 
-For n seeds rated over k opponents at p pairs each:
-variance = 17²/n + 12.5²/n/k + 11² × 500/n/k/p
-
-Under default protocol that is 289 + 39 + 60 = 388, an SD of about 20 per run.
 Add variance for both runs, such as the control and experiment runs.
-
-Report uncertainty using the noise formula above, unless better measures available.
+Reported automatically by experiment.py
 
 ## Execution
 
-Write a queue script that wakes agent when done.
-Evaluate as soon as kernels free.
+Commit experiment on its own branch without pushing.
+Run tests on the branch.
+Decide on a limit per run in hours (eg 3)
+Add one line per run and launch it in the background:
+python -m lab.kaggle 3 < runs.txt
+Kaggle will pull from main and apply change.patch
+Try to keep one Kaggle queue at a time.
+Fix error on crash then run the same command again.
+
+## Recording
+
+```
+data/experiments/
+  wide-value/            idea
+    README.md            preregistration then findings
+    5p6m/                experiment arm
+      change.patch       code diff from main (none for controls)
+      520100/            seed
+        run.json         run configuration
+        run.log          run logs
+        final.pt2        trained network
+      520101/
+    44p8m/
+```
+
+Write preregistration into README.md
+Commit with findings. Push only on human approval.
 
 ## Limitations
 
 This protocol might not be suited for ideas linked to scale.
 Noise has been measured only for curriculum at experimental scale.
+
+## Autoresearch
+
+When agents are researching autonomously:
+
+No tags are recorded for human researcher.
+Mention clearly source of ideas, novel or prior art.
+Record major decisions (OpenAI Staying in the Loop L3 L4 L5)
+Minor decisions do not need to be recorded (L1 L2)
+Do not change main. However, may use a different branch as virtual control to build off successes.
