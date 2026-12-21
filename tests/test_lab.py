@@ -120,6 +120,7 @@ class FakeKaggle:
         self.calls = 0
         self.jobs = {}
         self.pushes = []
+        self.refused = set()
         self.refusals = []
 
     def sleep(self, seconds):
@@ -132,14 +133,13 @@ class FakeKaggle:
         if unanswered and action != "push":
             return "urllib3.exceptions.NameResolutionError"
         if action == "push":
-            running = [start for _, start in self.jobs.values() if self.clock < start + 3600]
-            if len(running) == 5:
+            names = {}
+            exec(Path(arguments[1], "kernel.py").read_text().splitlines()[0], names)
+            slug = names["JOB"]["slug"]
+            self.refused.add(slug)
+            if sum(self.clock < start + 3600 for _, start in self.jobs.values()) == 5:
                 self.refusals.append(self.clock)
                 return "Kernel push error: Maximum batch CPU session count of 5 reached."
-            source = Path(arguments[1], "kernel.py").read_text()
-            names = {}
-            exec(source.splitlines()[0], names)
-            slug = names["JOB"]["slug"]
             if slug == self.unwanted and len(self.pushes) < 11:
                 return "Kernel push error: unwanted"
             self.pushes.append(slug)
@@ -149,7 +149,7 @@ class FakeKaggle:
                 return ""
             return f"Kernel version 1 successfully pushed. https://www.kaggle.com/code/{slug}"
         if arguments[0] not in self.jobs:
-            return "Permission 'kernels.get' was denied"
+            return "404 Client Error" if arguments[0] in self.refused else "Permission 'kernels.get' was denied"
         job, start = self.jobs[arguments[0]]
         if action == "status":
             # new jobs look missing at first
