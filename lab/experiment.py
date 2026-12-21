@@ -28,8 +28,7 @@ def scaled(budget, sims):
 
 
 def evaluate(folder, network, panel):
-    networks = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in panel}
-    networks["network"] = network
+    networks = {**panel, "network": network}
     results = {}
     with pool(WORKERS) as conns:
         for opponent in panel:
@@ -40,6 +39,8 @@ def evaluate(folder, network, panel):
 
 
 def experiment(folder, seed, curriculum, panel):
+    # a wrong name fails before training
+    panel = {name: Path(f"ai/models/pt2/{name}.pt2").read_bytes() for name in panel}
     train(folder, seed, curriculum)
     evaluate(folder, Path(folder, "final.pt2").read_bytes(), panel)
 
