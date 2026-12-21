@@ -51,16 +51,18 @@ def package(title, branch, command):
 
 # an experiment's job, its folder and the files to keep
 def prepare(name, branch, seed, curriculum, *panel):
-    home = EXPERIMENTS / name
+    experiment, arm = name.split("/")
     # write down the prediction first
-    assert (home / "README.md").exists(), f"{name} has no README.md"
+    assert (EXPERIMENTS / experiment / "README.md").exists(), f"{experiment} has no README.md"
+    home = EXPERIMENTS / experiment / arm
+    home.mkdir(exist_ok=True)
     _, patch = change(branch)
     if patch:
-        # changed code is a new experiment
+        # changed code is a new arm
         assert not (home / "change.patch").exists() or (home / "change.patch").read_text() == patch, f"{name} changed code"
         (home / "change.patch").write_text(patch)
     command = f"from lab.experiment import *; experiment('/kaggle/working', {seed}, {curriculum}, {panel})"
-    return package(f"tigersday-{name}-{seed}", branch, command), home / seed, [*FILES, "final.pt2"]
+    return package(f"tigersday-{experiment}-{arm}-{seed}", branch, command), home / seed, [*FILES, "final.pt2"]
 
 
 # whether the job is on Kaggle
@@ -127,6 +129,6 @@ def queue(jobs):
 
 
 # python -m lab.kaggle < runs.txt, one run per line:
-# wide-value-5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
+# wide-value/5p6m wide-value 520100 "scaled(5.6e6, 50)" v16 v17 v18 v19beta
 if __name__ == "__main__":
     queue([prepare(*shlex.split(line)) for line in sys.stdin])
