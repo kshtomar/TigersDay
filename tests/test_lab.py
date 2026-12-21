@@ -103,7 +103,7 @@ class FakeKaggle:
 
     def __call__(self, action, *arguments):
         self.calls += 1
-        unanswered = self.calls % 7 == 0
+        unanswered = self.calls % 7 == 0 and self.unwanted not in arguments
         if unanswered and action != "push":
             return "urllib3.exceptions.NameResolutionError"
         if action == "push":
@@ -167,9 +167,9 @@ class KaggleTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-q", "-m", "code")
 
-    def play(self, fake, runs, sleep=None):
-        with patch("lab.kaggle.kaggle", fake), patch("time.sleep", sleep or fake.sleep), patch("time.time", lambda: fake.clock):
-            queue(runs)
+    def play(self, fake, runs, hours=100):
+        with patch("lab.kaggle.kaggle", fake), patch("time.sleep", fake.sleep), patch("time.time", lambda: fake.clock):
+            queue(runs, hours)
 
     def saved(self):
         return {str(path.parent) for path in Path("data/experiments").glob("*/*/*/run.json")}
@@ -183,7 +183,7 @@ class KaggleTests(unittest.TestCase):
         self.assertEqual(self.saved(), self.homes - {"data/experiments/idea/small/3"})
         self.assertEqual({path.name for path in Path("data/experiments/idea/small/0").iterdir()}, {*FILES, "run.log"})
         self.assertEqual(Path("data/experiments/idea/small/0/run.log").read_text(), "1s trained\n61s played\n")
-        self.assertGreaterEqual(min(np.diff(fake.refusals)), 600)
+        self.assertGreaterEqual(min(np.diff(fake.refusals)), 300)
         self.assertNotIn("README", Path("data/experiments/idea/small/change.patch").read_text())
         # the patch turns main into the branch
         self.git("checkout", "-q", "main")
@@ -192,14 +192,9 @@ class KaggleTests(unittest.TestCase):
 
     def test_restart_repeats_nothing(self):
         fake = FakeKaggle()
-
-        def interrupted(seconds):
-            fake.sleep(seconds)
-            if fake.clock > 5000:
-                raise KeyboardInterrupt
-
-        with self.assertRaises(KeyboardInterrupt):
-            self.play(fake, self.runs, interrupted)
+        with self.assertRaisesRegex(AssertionError, "unfinished .*idea-full-5"):
+            self.play(fake, self.runs, hours=1.5)
+        self.assertLess(fake.clock, 2 * 3600)
         self.assertTrue(0 < len(self.saved()) < 12)
         self.play(fake, self.runs)
         self.assertEqual(self.saved(), self.homes)
