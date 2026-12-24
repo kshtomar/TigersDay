@@ -12,6 +12,7 @@ from torch import nn
 
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
+from ai.native._search import Search
 from ai.batch import playable, pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
@@ -19,7 +20,7 @@ from ai.play import Player, play
 from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game, stage_mid_game
 from ai.train import buffer_size, continue_from, simturns, train
 from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
-from game.native._game import copy_from
+from game.native._game import copy_from, get_legal_moves, get_luck_outcomes, get_next_state, get_state_winner
 
 
 class BatchMean(nn.Module):
@@ -71,6 +72,37 @@ class AITests(unittest.TestCase):
                     np.testing.assert_allclose(np.asarray(a._priors), np.asarray(b._priors), atol=1e-6, rtol=1e-5)
                     np.testing.assert_array_equal(np.asarray(a._visits), np.asarray(b._visits))
                 stack.extend((a._children[i], b._children[i]) for i in slots)
+
+    def test_search_matches_reference(self):
+        torch.manual_seed(74)
+        model = AlphaTiger().eval()
+        rng = np.random.default_rng(75)
+        for seed, simulations in enumerate((50, 50, 50, 400)):
+            reference = MCTS(model)
+            reference.rng, reference.np_rng = random.Random(seed), np.random.default_rng(seed)
+            draws, np_draws = random.Random(seed), np.random.default_rng(seed)
+            search = Search(draws, np_draws)
+            state = copy_from(stage_full_game())
+            # losing a card from an empty hand changes only the luck count
+            state.british_cards[:] = seed % 2
+            while not get_state_winner(state):
+                noise = rng.choice((0.0, 0.25))
+                reference.update_root(state)
+                root = reference.search(state, simulations, noise)
+                search.update_root(state)
+                search.start(state, simulations, noise)
+                while search.advance():
+                    search.judge(*model.predict(search.leaf))
+                np.testing.assert_array_equal(root._moves, search.moves)
+                np.testing.assert_array_equal(root._visits, search.visits)
+                np.testing.assert_allclose(root.eval, search.value, atol=1e-6, rtol=1e-5)
+                # neither drew a random number more
+                self.assertEqual(reference.rng.getstate(), draws.getstate())
+                self.assertEqual(reference.np_rng.bit_generator.state, np_draws.bit_generator.state)
+                # any legal move, so some lead to positions neither tree has seen
+                state = get_next_state(state, rng.choice(np.flatnonzero(get_legal_moves(state))))
+                while state.is_luck:
+                    state = rng.choice(get_luck_outcomes(state))
 
     def games(self):
         torch.manual_seed(31)
