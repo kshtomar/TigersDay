@@ -9,7 +9,7 @@
 typedef struct {
     bool vector[GAME_VECTOR_LENGTH];
     // store as integer behind the scenes, one hot for the AI, -1 is blank
-    long attacker, defender, card_strength, to_move, turn, bluck, mluck;
+    int attacker, defender, card_strength, to_move, turn, bluck, mluck;
 } State;
 
 // state.py properties
@@ -48,6 +48,8 @@ void set_card_strength(State *state, long value);
 void turn_refresh(State *state);
 
 // engine.c
+// Writes the legal moves in MOVE_SPACE order, as np.flatnonzero reads the mask, and returns how many
+long list_legal_moves(const State *state, long *moves);
 void get_legal_moves(const State *state, bool *mask);
 
 // updater.c
@@ -55,6 +57,9 @@ void get_next_state(const State *state, long move, State *next_state);
 long get_state_winner(const State *state);
 bool is_battle_won(const State *state, long defender, long net_card_strength);
 void resolve_battles(State *state, long attacker, long defender, long net_card_strength);
+// From 1 to CARDS
+long count_luck_outcomes(const State *state);
+void get_luck_outcome(const State *state, long index, State *luck_state);
 // Writes up to CARDS outcomes and returns how many
 long get_luck_outcomes(const State *state, State *outcomes);
 

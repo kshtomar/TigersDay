@@ -186,42 +186,35 @@ void resolve_battles(State *state, long attacker, long defender, long net_card_s
     clear_battle(state);
 }
 
-long get_luck_outcomes(const State *state, State *outcomes) {
+long count_luck_outcomes(const State *state) {
+    if (!is_luck(state)) return 1;
+    const bool *cards = state->bluck ? british_cards(state) : mysore_cards(state);
     long count = 0;
-    if (state->bluck) {
-        for (int i = 0; i < CARDS; i++) {
-            if (british_cards(state)[i]) {
-                State *luck_state = &outcomes[count++];
-                *luck_state = *state;
-                british_cards(luck_state)[i] = false;
-                luck_state->bluck -= 1;
-            }
-        }
-        if (!count) {
-            outcomes[0] = *state;
-            outcomes[0].bluck -= 1;
-            return 1;
-        }
-        return count;
-    }
+    for (int i = 0; i < CARDS; i++) count += cards[i];
+    // an empty hand still uses up the luck
+    return count ? count : 1;
+}
 
-    if (state->mluck) {
-        for (int i = 0; i < CARDS; i++) {
-            if (mysore_cards(state)[i]) {
-                State *luck_state = &outcomes[count++];
-                *luck_state = *state;
-                mysore_cards(luck_state)[i] = false;
-                luck_state->mluck -= 1;
-            }
-        }
-        if (!count) {
-            outcomes[0] = *state;
-            outcomes[0].mluck -= 1;
-            return 1;
-        }
-        return count;
-    }
+void get_luck_outcome(const State *state, long index, State *luck_state) {
+    *luck_state = *state;
     // no luck outcomes
-    outcomes[0] = *state;
-    return 1;
+    if (!is_luck(state)) return;
+    bool *cards = state->bluck ? british_cards(luck_state) : mysore_cards(luck_state);
+    if (state->bluck)
+        luck_state->bluck -= 1;
+    else
+        luck_state->mluck -= 1;
+    // discard the index-th card held
+    for (int i = 0; i < CARDS; i++) {
+        if (cards[i] && index-- == 0) {
+            cards[i] = false;
+            return;
+        }
+    }
+}
+
+long get_luck_outcomes(const State *state, State *outcomes) {
+    long count = count_luck_outcomes(state);
+    for (int i = 0; i < count; i++) get_luck_outcome(state, i, &outcomes[i]);
+    return count;
 }

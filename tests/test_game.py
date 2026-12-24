@@ -40,6 +40,7 @@ class GameTests(unittest.TestCase):
                     actual = Native.get_luck_outcomes(native)
                 else:
                     moves = np.flatnonzero(Engine.get_legal_moves(state))
+                    np.testing.assert_array_equal(moves, Native.list_legal_moves(native))
                     expected = [Updater.get_next_state(state, move) for move in moves]
                     actual = [Native.get_next_state(native, move) for move in moves]
                 self.assertEqual(len(expected), len(actual))
@@ -76,9 +77,13 @@ class GameTests(unittest.TestCase):
                 if state.is_battle:
                     self.assertEqual(Updater.is_battle_won(state, state.defender, strength),
                                      Native.is_battle_won(copy_from(state), state.defender, strength))
+            for expected, actual in zip(Updater.get_luck_outcomes(state), Native.get_luck_outcomes(copy_from(state)), strict=True):
+                self.same(expected, actual)
             for side in range(3):
                 state.to_move = side
-                np.testing.assert_array_equal(Engine.get_legal_moves(state), Native.get_legal_moves(copy_from(state)))
+                mask = Engine.get_legal_moves(state)
+                np.testing.assert_array_equal(mask, Native.get_legal_moves(copy_from(state)))
+                np.testing.assert_array_equal(np.flatnonzero(mask), Native.list_legal_moves(copy_from(state)))
                 self.assertEqual(Updater.get_state_winner(state), Native.get_state_winner(copy_from(state)))
             copied = state.copy()
             self.assertEqual(vars(state).keys(), vars(copied).keys())
