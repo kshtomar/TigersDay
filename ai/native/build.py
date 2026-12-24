@@ -5,7 +5,7 @@ from pathlib import Path
 from Cython.Build import cythonize
 from setuptools import Extension, setup
 
-from game.native.build import CYTHON_DIRECTIVES, game_extension
+from game.native.build import CYTHON_DIRECTIVES, SOURCE, game_extension
 
 # ai/mcts.py's imports, rebound to the native game, C math and the C policy normalization
 IMPORTS = {
@@ -34,6 +34,10 @@ if __name__ == "__main__":
         # no fused multiply-add, so search arithmetic rounds exactly like Python
         Extension("ai.native._mcts", [str(native / "_mcts.py")],
                   include_dirs=game.include_dirs, depends=game.depends, extra_compile_args=["-O3", "-ffp-contract=off"]),
+        # rounds like Python too, and keeps its assertions
+        Extension("ai.native._search", ["ai/native/_search.pyx", *map(str, SOURCE.glob("*.c"))], language="c++",
+                  include_dirs=[*game.include_dirs, "ai/native"], depends=[*game.depends, "ai/native/search.h"],
+                  extra_compile_args=["-O3", "-ffp-contract=off"], undef_macros=["NDEBUG"]),
     ]
     setup(
         name="alphatiger-search",
