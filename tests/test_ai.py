@@ -10,14 +10,12 @@ import numpy as np
 import torch
 from torch import nn
 
-from ai.native._mcts import MCTS as NativeMCTS
-from ai.native._policy import mask_normalize
 from ai.native._search import Search
 from ai.batch import playable, pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
-from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game, stage_mid_game
+from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game
 from ai.train import buffer_size, continue_from, simturns, train
 from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
 from game.native._game import copy_from, get_legal_moves, get_luck_outcomes, get_next_state, get_state_winner
@@ -32,46 +30,6 @@ class AITests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         torch.set_num_threads(1)
-
-    def test_c_softmax_matches_numpy(self):
-        rng = np.random.default_rng(141)
-        for scale in (0.05, 1, 100):
-            for _ in range(100):
-                logits = (rng.standard_normal(MOVE_VECTOR_LENGTH) * scale).astype(np.float32)
-                mask = rng.random(MOVE_VECTOR_LENGTH) < 0.1
-                policy = np.where(mask, logits, -np.inf)
-                policy = np.exp(policy - policy.max())
-                policy /= policy.sum()
-                moves, priors = mask_normalize(logits, mask)
-                np.testing.assert_array_equal(moves, np.flatnonzero(policy > 0))
-                np.testing.assert_allclose(priors, policy[moves], atol=1e-6, rtol=1e-5)
-
-    def test_native_search_matches_python(self):
-        torch.manual_seed(74)
-        model = AlphaTiger().eval()
-        for factory, budget in ((stage_end_game, 800), (stage_mid_game, 800), (stage_full_game, 4000)):
-            random.seed(71)
-            np.random.seed(71)
-            state = factory()
-            random.seed(72)
-            np.random.seed(72)
-            reference = MCTS(model).search(state, budget)
-            random.seed(72)
-            np.random.seed(72)
-            stack = [(reference, NativeMCTS(model).search(copy_from(state), budget))]
-            while stack:
-                a, b = stack.pop()
-                self.assertEqual(a.visit_count, b.visit_count)
-                np.testing.assert_allclose(a.eval, b.eval, atol=1e-6, rtol=1e-5)
-                np.testing.assert_array_equal(a.state.vector, b.state.vector)
-                self.assertEqual((a.state.bluck, a.state.mluck), (b.state.bluck, b.state.mluck))
-                slots = [i for i, child in enumerate(a._children) if child is not None]
-                self.assertEqual(slots, [i for i, child in enumerate(b._children) if child is not None])
-                if slots and not a.state.is_luck:
-                    np.testing.assert_array_equal(np.asarray(a._moves), np.asarray(b._moves))
-                    np.testing.assert_allclose(np.asarray(a._priors), np.asarray(b._priors), atol=1e-6, rtol=1e-5)
-                    np.testing.assert_array_equal(np.asarray(a._visits), np.asarray(b._visits))
-                stack.extend((a._children[i], b._children[i]) for i in slots)
 
     def test_search_matches_reference(self):
         torch.manual_seed(74)

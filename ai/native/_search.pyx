@@ -1,7 +1,7 @@
-"""ai/mcts.py's search over its C++ port in search.h, for one tree."""
+"""ai/mcts.py's search over its C++ port in search.h."""
 import numpy as np
 from libcpp.vector cimport vector
-from game.native._game cimport GameState, State
+from game.native._game cimport GAME_VECTOR_LENGTH, GameState, State
 
 cdef extern from "search.h":
     cdef cppclass Node:
@@ -23,7 +23,7 @@ cdef extern from "search.h":
 
     void start_search(Tree &tree, const State &state, int simulations, double depsilon)
     bint advance(Tree &tree)
-    void judge(Tree &tree, double value, const float *logits)
+    void c_judge "judge"(Tree &tree, double value, const float *logits)
     void update_root(Tree &tree, const State &state)
 
 
@@ -65,7 +65,7 @@ cdef class Search:
 
     # the network's answer to it
     def judge(self, double value, const float[::1] logits):
-        judge(self.tree, value, &logits[0])
+        c_judge(self.tree, value, &logits[0])
 
     # the root's legal moves and how often each was played
     @property
@@ -81,3 +81,19 @@ cdef class Search:
     @property
     def value(self):
         return self.tree.nodes[0].eval
+
+
+# many trees at once, a row each
+def leaves(list trees):
+    cdef float[:, ::1] vectors = np.empty((len(trees), GAME_VECTOR_LENGTH), dtype=np.float32)
+    cdef Search search
+    for row, search in enumerate(trees):
+        for i in range(GAME_VECTOR_LENGTH):
+            vectors[row, i] = search.tree.nodes[search.tree.leaf].state.vector[i]
+    return np.asarray(vectors)
+
+
+def judge(list trees, const float[:, ::1] values, const float[:, ::1] logits):
+    cdef Search search
+    for row, search in enumerate(trees):
+        c_judge(search.tree, values[row, 0], &logits[row, 0])

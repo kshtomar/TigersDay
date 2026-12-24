@@ -21,7 +21,7 @@ call("git", "fetch", "-q", "--depth", "1", JOB["repo"], JOB["base"])
 call("git", "checkout", "-q", "FETCH_HEAD")
 if JOB["patch"]:
     call("git", "apply", input=JOB["patch"], text=True)
-pins = [line for line in (REPO / "requirements-dev.txt").read_text().splitlines() if line.startswith(("Cython", "greenlet"))]
+pins = [line for line in (REPO / "requirements-dev.txt").read_text().splitlines() if line.startswith("Cython")]
 call(sys.executable, "-m", "pip", "install", "-q", *pins)
 call(sys.executable, "-m", "ai.native.build", "build_ext", "--inplace", stdout=subprocess.DEVNULL)
 

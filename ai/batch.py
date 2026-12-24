@@ -2,29 +2,18 @@ import gc
 import io
 import os
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
 from itertools import islice
 from multiprocessing import get_context
 from multiprocessing.connection import wait
 
-import numpy as np
 import torch
-from greenlet import getcurrent, greenlet
 
-from ai.play import play
+from ai.native._search import judge, leaves
+from ai.play import Game
 from game.constants import GAME_VECTOR_LENGTH
 
 # games each worker runs simultaneously
 GAMES = 32
-
-
-@dataclass
-class Network:
-    # stands in for a shipped network: predict pauses the game until its worker evaluates the batch
-    name: str
-
-    def predict(self, state):
-        return getcurrent().parent.switch((self.name, state.vector))
 
 
 def playable(name, pt2):
@@ -41,9 +30,9 @@ def playable(name, pt2):
 
 @torch.inference_mode()
 def evaluate(network, vectors):
-    values, logits = network(torch.from_numpy(np.asarray(vectors, dtype=np.float32)))
+    values, logits = network(torch.from_numpy(vectors))
     # whole-batch conversions, not per row, which cost more than a tenth of the forward pass
-    return values[:, 0].tolist(), logits.numpy()
+    return values.numpy(), logits.numpy()
 
 
 def worker(conn, number):
@@ -58,27 +47,21 @@ def worker(conn, number):
     while (networks := conn.recv()) is not None:
         networks = {name: playable(name, pt2) for name, pt2 in networks.items()}
         jobs = conn.recv()
-        # what each game handed back when it last paused: a request, or play's result once it ends
-        games, handed = {}, {}
+        games = {}
         while jobs or games:
-            for index, (start, players, seed, cutoff) in jobs:
-                players = tuple(replace(player, model=Network(player.model)) for player in players)
-                games[index] = greenlet(play)
-                handed[index] = games[index].switch(start, players, seed, cutoff)
-            done = {index: result for index, result in handed.items() if games[index].dead}
-            requests = {index: request for index, request in handed.items() if not games[index].dead}
-            jobs, handed = [], {}
+            games |= {index: Game(*job) for index, job in jobs}
+            for game in games.values():
+                game.advance()
+            jobs = []
+            done = {index: game.result for index, game in games.items() if game.winner}
             if done:
-                for index in done:
-                    del games[index]
+                games = {index: game for index, game in games.items() if not game.winner}
                 conn.send(done)
                 jobs = conn.recv()
             for name, network in networks.items():
-                batch = {index: vector for index, (owner, vector) in requests.items() if owner == name}
-                if batch:
-                    values, logits = evaluate(network, list(batch.values()))
-                    for index, value, raw_logits in zip(batch, values, logits):
-                        handed[index] = games[index].switch((value, raw_logits))
+                trees = [game.tree for game in games.values() if game.model == name]
+                if trees:
+                    judge(trees, *evaluate(network, leaves(trees)))
         # the run's networks die here, so long runs never pile them up
         del networks
         gc.collect()

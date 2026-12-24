@@ -21,6 +21,29 @@ def mask_normalize(logits, mask):
 def state_key(state):
     return state.vector.tobytes(), state.bluck, state.mluck
 
+def choose_move(moves, visits, temperature, rng):
+    counts = np.zeros(MOVE_VECTOR_LENGTH, dtype=np.float32)
+    counts[moves] = visits
+
+    # fallback if no visits
+    if counts.sum() == 0:
+        move = int(np.argmax(counts))
+        policy = np.zeros(MOVE_VECTOR_LENGTH, dtype=np.float32)
+        policy[move] = 1.0
+        return move, policy
+
+    # always train on full policy distribution
+    policy = counts / counts.sum()
+
+    if temperature == 0.0:
+        return int(np.argmax(counts)), policy
+
+    # temperature affects move choice
+    counts **= 1.0 / temperature
+    tpolicy = counts / counts.sum()
+    move = int(rng.choice(MOVE_VECTOR_LENGTH, p=tpolicy))
+    return move, policy
+
 class Node:
     def __init__(self, state):
         self.state = state
@@ -202,25 +225,4 @@ class MCTS:
 
     def find_move(self, state, simulations, temperature=0.0, *, depsilon=None):
         root = self.search(state, simulations, depsilon=depsilon)
-        counts = np.zeros(MOVE_VECTOR_LENGTH, dtype=np.float32)
-        for i in range(len(root._moves)):
-            counts[root._moves[i]] = root._visits[i]
-
-        # fallback if no visits
-        if counts.sum() == 0:
-            move = int(np.argmax(counts))
-            policy = np.zeros(MOVE_VECTOR_LENGTH, dtype=np.float32)
-            policy[move] = 1.0
-            return move, policy
-
-        # always train on full policy distribution
-        policy = counts / counts.sum()
-
-        if temperature == 0.0:
-            return int(np.argmax(counts)), policy
-
-        # temperature affects move choice
-        counts **= 1.0 / temperature
-        tpolicy = counts / counts.sum()
-        move = int(self.np_rng.choice(MOVE_VECTOR_LENGTH, p=tpolicy))
-        return move, policy
+        return choose_move(root._moves, root._visits, temperature, self.np_rng)
