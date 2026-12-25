@@ -498,5 +498,28 @@
     "replay_buffer": null,
     "hardware": "mac",
     "estimated_elo": 1875
+  },
+  "v24beta": {
+    "activation": "silu",
+    "factorized": true,
+    "parameters": 395696,
+    "training": "curriculum",
+    "value_target": "blended",
+    "value_loss": "bce",
+    "weight_decay": "adamW",
+    "lr": 1e-3,
+    "lr_decay": false,
+    "weights_averaged": 0.1,
+    "surprises": 0.25,
+    "curriculum": [
+      {"stage": "blended", "games": 40000, "sims": 100, "temperature_cutoff_per_turn": 3},
+      {"stage": "full", "games": 250000, "sims": 100, "temperature_cutoff_per_turn": 3}
+    ],
+    "simturns": 45200000,
+    "pcr": 0.25,
+    "fast_sims": 0.2,
+    "replay_buffer": 400000,
+    "hardware": "mac",
+    "estimated_elo": 1850
   }
 }
