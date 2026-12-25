@@ -477,5 +477,26 @@
     "replay_buffer": 400000,
     "hardware": "kaggle",
     "estimated_elo": 1825
+  },
+  "v23": {
+    "activation": "silu",
+    "factorized": true,
+    "parameters": 395696,
+    "training": "distill",
+    "value_target": "td",
+    "value_loss": "bce",
+    "weight_decay": "adamW",
+    "lr": 5e-3,
+    "lr_decay": true,
+    "curriculum": [
+      {"stage": "full", "games": 112000, "sims": 100, "temperature_cutoff": 12}
+    ],
+    "simturns": 44800000,
+    "pcr": 1,
+    "fast_sims": null,
+    "teachers": ["v23beta"],
+    "replay_buffer": null,
+    "hardware": "mac",
+    "estimated_elo": 1875
   }
 }
