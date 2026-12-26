@@ -1,4 +1,3 @@
-import json
 import os
 import random
 import tempfile
@@ -16,10 +15,11 @@ from ai.batch import playable, pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
-from ai.curriculum import END, FULL, from_manifest, stage_end_game, stage_full_game, stage_mid_game
-from ai.train import buffer_size, continue_from, simturns, train
-from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
+from ai.curriculum import BLENDED, FULL, blended_start, stage_full_game
+from ai.train import continue_from, train
+from game.constants import *
 from game.native._game import copy_from
+from game.state import GameState
 
 
 class BatchMean(nn.Module):
@@ -48,10 +48,10 @@ class AITests(unittest.TestCase):
     def test_native_search_matches_python(self):
         torch.manual_seed(74)
         model = AlphaTiger().eval()
-        for factory, budget in ((stage_end_game, 800), (stage_mid_game, 800), (stage_full_game, 4000)):
+        for chance, budget in ((1, 800), (0.5, 800), (0, 4000)):
             random.seed(71)
             np.random.seed(71)
-            state = factory()
+            state = blended_start(chance)
             random.seed(72)
             np.random.seed(72)
             reference = MCTS(model).search(state, budget)
@@ -78,7 +78,7 @@ class AITests(unittest.TestCase):
         player = Player("first", 20, full=0.5, noise=0.25)
         random.seed(32)
         np.random.seed(32)
-        starts = [stage_full_game(), stage_end_game()]
+        starts = [stage_full_game(), blended_start(1)]
         # self-play, then a match between different networks
         return networks, [(start, players) for start in starts for players in ((player,), (player, Player("second", 10)))]
 
@@ -115,15 +115,16 @@ class AITests(unittest.TestCase):
         torch.testing.assert_close(values, network(vectors)[0])
 
 
-# a tiny run that still warms up, trains, crosses a stage and decays its LR
-TINY = [replace(END, games=12, sims=10), replace(FULL, games=6, sims=10)]
+# a tiny run that still warms up, trains, crosses a stage and averages its weights
+TINY = [replace(BLENDED, games=12, sims=10), replace(FULL, games=6, sims=10)]
 
 
 def weights(folder):
     return torch.load(os.path.join(folder, "final.pt"), weights_only=False)["model_state_dict"]
 
 
-@patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16)
+# a small buffer, so old positions drop out
+@patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16, buffer_size=lambda positions: 64)
 class TrainTests(unittest.TestCase):
     def assertSameNetwork(self, first, second):
         for name, tensor in weights(first).items():
@@ -161,14 +162,18 @@ class TrainTests(unittest.TestCase):
             self.assertGreater(handoffs, 1)
             self.assertSameNetwork(whole, parts)
 
-    def test_recorded_curricula_give_recorded_buffer_and_simturns(self):
-        with open("ai/models/manifest.json") as file:
-            manifest = json.load(file)
-        # the runs trained at TRAIN_RATIO 8 and LR 1e-3
-        for name in ("v21beta", "v22beta", "v23beta"):
-            curriculum = from_manifest(name)
-            self.assertEqual(buffer_size(curriculum), manifest[name]["replay_buffer"], name)
-            self.assertEqual(simturns(curriculum), manifest[name]["simturns"], name)
+    def test_blended_start_blends_default_with_uniform(self):
+        random.seed(9)
+        default = stage_full_game().vector
+        fair = np.full(GAME_VECTOR_LENGTH, 0.5)
+        fair[GameState.IDX_NODES_OFFSET:GameState.IDX_TURN_OFFSET] = 1 / 4
+        fair[GameState.IDX_TURN] = 1 / TURNS
+        fair[GameState.IDX_WHO_TO_MOVE] = 1 / len(WHO_TO_MOVE)
+        # never in a battle
+        fair[GameState.IDX_COMBAT_STRENGTH_OFFSET:] = default[GameState.IDX_COMBAT_STRENGTH_OFFSET:]
+        for chance in (0, 0.3, 1):
+            shares = np.mean([blended_start(chance).vector for _ in range(4000)], axis=0)
+            np.testing.assert_allclose(shares, chance * fair + (1 - chance) * default, atol=0.04)
 
 
 if __name__ == "__main__":
