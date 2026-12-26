@@ -116,7 +116,6 @@ class AITests(unittest.TestCase):
         values, _ = playable("batch mean", export(network))(vectors)
         torch.testing.assert_close(values, network(vectors)[0])
 
-    # policies are the visits, and each value blends the next move's value and target, ending at the winner
     @patch("ai.distill.SHARD_GAMES", 2)
     def test_distill_learns_from_searches(self):
         with tempfile.TemporaryDirectory() as folder, patch("ai.distill.CACHE_DIR", Path(folder)):

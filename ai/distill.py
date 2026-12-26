@@ -14,7 +14,7 @@ from ai.curriculum import stage_full_game
 from ai.train import NOISE, WORKERS
 from game.constants import MOVE_VECTOR_LENGTH
 
-# best for 45M simturns of games, 1e-2 was better at 11M
+# for 45M simturns of games
 LR = 5e-3
 WARMUP = 300
 BATCH_SIZE = 1024
@@ -22,7 +22,7 @@ EPOCHS = 8
 # only to watch the loss
 VAL_SPLIT = 0.01
 SHARD_GAMES = 1000
-# moves at temperature 1, three per game turn
+# Set temperature to 0 after this many moves
 CUTOFF = 12
 CACHE_DIR = Path('checkpoints/distill')
 OUTPUT_PATH = CACHE_DIR / 'student.pt'
@@ -33,7 +33,7 @@ FIELDS = ('states', 'moves', 'values', 'probs', 'game_ids')
 
 
 def td_lambda(values, outcome):
-    # each position learns from the searches after it, not its own
+    # leave out the position value itself
     targets = np.empty(len(values), dtype=np.float32)
     target = outcome
     for t in range(len(values) - 1, -1, -1):
@@ -62,7 +62,6 @@ def expand(moves, probs):
     return mask, policy
 
 
-# the teacher plays itself, with every move searched in full
 def collect_games(conns, teacher, first, count, sims, seed):
     player = Player('teacher', sims, noise=NOISE)
     jobs = [(stage_full_game(), (player,), seed + game_id, CUTOFF) for game_id in range(first, first + count)]
