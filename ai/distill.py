@@ -26,7 +26,7 @@ SHARD_GAMES = 1000
 CUTOFF = 12
 CACHE_DIR = Path('checkpoints/distill')
 OUTPUT_PATH = CACHE_DIR / 'student.pt'
-LAMBDA = 0.95
+LAMBDA = 0.97
 # hopefully this is maximum occurring legal moves per turn
 LEGAL_WIDTH = 128
 FIELDS = ('states', 'moves', 'values', 'probs', 'game_ids')
