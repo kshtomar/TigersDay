@@ -510,7 +510,6 @@
     "lr": 1e-3,
     "lr_decay": false,
     "weights_averaged": 0.1,
-    "surprises": 0.25,
     "curriculum": [
       {"stage": "blended", "games": 40000, "sims": 100, "temperature_cutoff_per_turn": 3},
       {"stage": "full", "games": 250000, "sims": 100, "temperature_cutoff_per_turn": 3}
@@ -520,6 +519,6 @@
     "fast_sims": 0.2,
     "replay_buffer": 400000,
     "hardware": "mac",
-    "estimated_elo": 1850
+    "estimated_elo": 1825
   }
 }
