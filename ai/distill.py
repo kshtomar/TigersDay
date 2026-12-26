@@ -1,7 +1,5 @@
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
 import math
-import multiprocessing
 from pathlib import Path
 import time
 
@@ -9,37 +7,38 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from ai.neural import AlphaTiger, ONNXAlphaTiger, adamw, save_checkpoint
-from ai.constants import DEFAULT_MODEL
-from ai.play import Player, play
+from ai.batch import pool, run
+from ai.neural import AlphaTiger, adamw, export, save_checkpoint
+from ai.play import Player
 from ai.curriculum import stage_full_game
-from game.constants import MOVE_VECTOR_LENGTH, MYSORE_WIN
+from ai.train import NOISE, WORKERS
+from game.constants import MOVE_VECTOR_LENGTH
 
-LR = 2e-3
-BATCH_SIZE = 512
-EPOCHS = 10
-VAL_SPLIT = 0.2
-SHARD_GAMES = 100
+# for 45M simturns of games
+LR = 5e-3
+WARMUP = 300
+BATCH_SIZE = 1024
+EPOCHS = 8
+# only to watch the loss
+VAL_SPLIT = 0.01
+SHARD_GAMES = 1000
+# Set temperature to 0 after this many moves
+CUTOFF = 12
 CACHE_DIR = Path('checkpoints/distill')
 OUTPUT_PATH = CACHE_DIR / 'student.pt'
-LAMBDA = 0.97
+LAMBDA = 0.95
 # hopefully this is maximum occurring legal moves per turn
 LEGAL_WIDTH = 128
 FIELDS = ('states', 'moves', 'values', 'probs', 'game_ids')
 
 
-def evaluate_positions(model, pos):
-    values, logits = model.session.run(model.output_names, {model.input_name: pos.astype(np.float32)})
-    return values.ravel(), logits
-
-
 def td_lambda(values, outcome):
-    # include the position value itself since teacher != student
-    targets = np.empty_like(values)
+    # leave out the position value itself
+    targets = np.empty(len(values), dtype=np.float32)
     target = outcome
     for t in range(len(values) - 1, -1, -1):
-        target = (1 - LAMBDA) * values[t] + LAMBDA * target
         targets[t] = target
+        target = (1 - LAMBDA) * values[t] + LAMBDA * target
     return targets
 
 
@@ -63,73 +62,40 @@ def expand(moves, probs):
     return mask, policy
 
 
-def collect_games(models, count, sims, seed, offset=0):
-    states, moves, values, probs, game_ids = [], [], [], [], []
-    for game_id in range(offset, offset + count):
-        game_seed = seed + game_id
-
-        if len(models) == 1:
-            m_idx, b_idx = 0, 0
-        else:
-            m_idx = game_id % 2
-            b_idx = 1 - m_idx
-
-        players = (Player(models[b_idx], sims), Player(models[m_idx], sims))
-        winner, _, positions = play(stage_full_game(), players, game_seed, 6)
-        pos = np.array([position.vector for position in positions], dtype=np.float32)
-        msk = np.array([position.legal for position in positions])
-        winner_model = models[m_idx if winner == MYSORE_WIN else b_idx]
-
-        teacher_values, logits = evaluate_positions(winner_model, pos)
-        masked_logits = torch.from_numpy(logits).masked_fill(~torch.from_numpy(msk), -1e9)
-        policy = torch.softmax(masked_logits, dim=-1).numpy()
-
-        states.append(pos.astype(np.uint8))
-        move, prob = compact(msk, policy)
-        moves.append(move)
-        probs.append(prob)
-        # Blend true outcome with teacher predicted value
-        values.append(td_lambda(teacher_values, winner).astype(np.float32))
-        game_ids.append(np.full(len(pos), game_id, dtype=np.int64))
-
+def collect_games(conns, teacher, first, count, sims, seed):
+    player = Player('teacher', sims, noise=NOISE)
+    jobs = [(stage_full_game(), (player,), seed + game_id, CUTOFF) for game_id in range(first, first + count)]
+    games = run(conns, {'teacher': teacher}, jobs)
+    positions = [position for _, _, played in games for position in played]
+    moves, probs = compact(np.array([position.legal for position in positions]),
+                           np.array([position.policy for position in positions]))
     return {
-        'states': np.concatenate(states), 'moves': np.concatenate(moves),
-        'values': np.concatenate(values), 'probs': np.concatenate(probs),
-        'game_ids': np.concatenate(game_ids)
+        'states': np.array([position.vector for position in positions], dtype=np.uint8),
+        'moves': moves,
+        # Blend true outcome with teacher predicted value
+        'values': np.concatenate([td_lambda([position.value for position in played], winner)
+                                  for winner, _, played in games]),
+        'probs': probs,
+        'game_ids': np.repeat(np.arange(first, first + count), [len(played) for _, _, played in games])
     }
 
 
-def _collect_shard(paths, offset, count, sims, seed, output):
-    models = [ONNXAlphaTiger(p) for p in paths]
-    data = collect_games(models, count, sims, seed, offset=offset)
-    tmp = Path(output).with_suffix('.tmp.npz')
-    np.savez_compressed(tmp, **data)
-    tmp.replace(output)
-
-
-def collect_dataset(paths, games, sims, seed, workers):
-    teacher = "_".join(Path(p).stem for p in paths)
-    shard_dir = CACHE_DIR / f"shards_{teacher}_{sims}s_{seed}"
+def collect_dataset(teacher, games, sims, seed, workers):
+    shard_dir = CACHE_DIR / f"search_{teacher}_{sims}s_{seed}"
     shard_dir.mkdir(parents=True, exist_ok=True)
+    network = Path(f"ai/models/pt2/{teacher}.pt2").read_bytes()
 
-    shards, pending = [], []
-    for offset in range(0, games, SHARD_GAMES):
-        count = min(SHARD_GAMES, games - offset)
-        out = shard_dir / f"{offset:06d}.npz"
-        shards.append(out)
-        # Reuse if teacher already played
-        if not out.exists():
-            pending.append((offset, count, str(out)))
-
-    if pending:
-        ctx = multiprocessing.get_context('spawn')
-        with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
-            futures = [pool.submit(_collect_shard, paths, off, cnt, sims, seed, out)
-                       for off, cnt, out in pending]
-            for f in as_completed(futures):
-                f.result()
-
-    return sorted(shards)
+    shards = []
+    with pool(workers) as conns:
+        for first in range(0, games, SHARD_GAMES):
+            out = shard_dir / f"{first:06d}.npz"
+            shards.append(out)
+            # Reuse if teacher already played
+            if not out.exists():
+                tmp = out.with_suffix('.tmp.npz')
+                np.savez_compressed(tmp, **collect_games(conns, network, first, SHARD_GAMES, sims, seed))
+                tmp.replace(out)
+    return shards
 
 
 def load_dataset(shards):
@@ -207,7 +173,7 @@ def train_student(student, data, device, seed):
     opt = adamw(student, LR)
     # Linear decay to zero by the last step
     steps = EPOCHS * math.ceil(len(training) / BATCH_SIZE)
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda step: 1 - step / steps)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda step: min(1, (step + 1) / WARMUP) * (1 - step / steps))
 
     for ep in range(1, EPOCHS + 1):
         student.train()
@@ -230,40 +196,32 @@ def train_student(student, data, device, seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--teachers', nargs='+', default=[DEFAULT_MODEL])
-    parser.add_argument('--student', default=None)
+    parser.add_argument('--teacher', required=True)
     parser.add_argument('--games', type=int, required=True)
     parser.add_argument('--sims', type=int, required=True)
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--workers', type=int, default=WORKERS)
     parser.add_argument('--seed', type=int, default=110100)
     parser.add_argument('--device', default='cpu', choices=['cpu', 'mps', 'cuda'])
     args = parser.parse_args()
 
     if args.games % SHARD_GAMES != 0:
         parser.error(f"Games must be multiple of {SHARD_GAMES}")
-    if args.games < SHARD_GAMES / VAL_SPLIT:
-        parser.error(f"Games must be at least {SHARD_GAMES / VAL_SPLIT}")
-    if len(args.teachers) not in (1, 2):
-        parser.error("Expected 1 or 2 teachers")
 
     torch.set_num_threads(1)
     device = torch.device(args.device)
 
     started = time.monotonic()
-    shards = collect_dataset(args.teachers, args.games, args.sims, args.seed, args.workers)
+    shards = collect_dataset(args.teacher, args.games, args.sims, args.seed, args.workers)
     data = load_dataset(shards)
     print(f"Dataset ready in {(time.monotonic() - started) / 60:.1f}m ({len(shards)} shards)")
 
     torch.manual_seed(args.seed)
     student = AlphaTiger().to(device)
-    if args.student:
-        checkpoint = torch.load(args.student, map_location=device, weights_only=False)
-        student.load_state_dict(checkpoint["model_state_dict"])
-
     opt = train_student(student, data, device, args.seed)
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     save_checkpoint(student, opt, iteration=0, path=OUTPUT_PATH)
+    OUTPUT_PATH.with_suffix('.pt2').write_bytes(export(student.cpu()))
     print(f"Saved checkpoint to {OUTPUT_PATH}")
 
 
