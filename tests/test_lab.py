@@ -11,9 +11,9 @@ from unittest.mock import patch
 import numpy as np
 
 from ai.batch import pool
-from ai.curriculum import FULL
+from ai.curriculum import BLENDED, FULL
 from ai.play import Player
-from ai.train import buffer_size
+from ai.train import simturns
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
 from lab.kaggle import prepare, queue
 from lab.match import match
@@ -54,16 +54,17 @@ class RatingTests(unittest.TestCase):
 
 
 class ExperimentTests(unittest.TestCase):
-    # SIMS_SWEEP_RESULTS.md
-    def test_scaled_gives_swept_buffers(self):
-        buffers = {sims: buffer_size(scaled(5.6e6, sims)) for sims in (25, 50, 100, 200)}
-        self.assertEqual(buffers, {25: 200_000, 50: 100_000, 100: 50_000, 200: 25_000})
+    def test_scaled_spends_budget_on_full_games(self):
+        for budget, sims in ((5.6e6, 50), (44.8e6, 100), (179e6, 100)):
+            blended, full = scaled(budget, sims)
+            self.assertEqual((blended.games, full.sims), (BLENDED.games, sims))
+            self.assertAlmostEqual(simturns([blended, full]) / budget, 1, places=4)
 
     @patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16)
     @patch.multiple("lab.experiment", PAIRS=2, SIMULATIONS=10)
     def test_experiment_plays_panel(self):
         with tempfile.TemporaryDirectory() as folder:
-            experiment(folder, 3, [replace(FULL, games=18, sims=10)], ["v8", "v11"])
+            experiment(folder, 3, [replace(FULL, games=18, sims=40)], ["v8", "v11"])
             results = json.loads(Path(folder, "results.json").read_text())
         self.assertEqual({name: np.shape(rows) for name, rows in results.items()}, {"v8": (2, 2), "v11": (2, 2)})
 
