@@ -7,11 +7,10 @@ from game.state import GameState
 
 @dataclass
 class Stage:
-    # chance to randomize each feature of the start, falling to zero over the stage
     chance: float
     games: int
     sims: int
-    # average game turns from the start to the end of the game
+    # game turns from the stage's start to the end of the game
     turns: float
 
 
@@ -22,7 +21,6 @@ def stage_full_game() -> GameState:
     return state
 
 def blended_start(chance) -> GameState:
-    """Default setup with each feature randomized at this chance."""
     state = stage_full_game()
     changes = state.set_node_empty, state.set_node_fort, state.set_node_tired_army, state.set_node_fresh_army
     for node in range(NODES):

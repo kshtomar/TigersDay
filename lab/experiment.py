@@ -22,7 +22,6 @@ MATCHUP_NOISE = 13
 
 # the recipe resized to a budget in simturns
 def scaled(budget, sims):
-    # blended starts last as long at any budget
     blended, full = (replace(stage, sims=sims) for stage in CURRICULUM)
     share = (budget - simturns([blended])) / simturns([full])
     return [blended, replace(full, games=round(full.games * share))]

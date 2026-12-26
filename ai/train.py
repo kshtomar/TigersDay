@@ -29,9 +29,9 @@ PCR = 0.25
 NOISE = 0.25
 # blend final outcome with root value to lower variance
 OUTCOME_WEIGHT = 0.75
-# moves at temperature 1 per game turn left
+# Set temperature to 0 after this many moves per game turn left
 EXPLORE = 3
-# the final network is the average over this last share of the run
+# share of the run averaged at the end
 AVERAGED = 0.1
 # one self-play worker per core
 WORKERS = os.cpu_count()
@@ -46,7 +46,7 @@ class Sample:
     target: float
 
 
-# grows slower than the run, reaching 400,000 after the 4.2 million positions of a full scale run
+# a full run collects 4.2 million positions
 def buffer_size(positions):
     return round(max(100_000, 400_000 * (positions / 4.2e6) ** 0.7))
 

@@ -162,7 +162,6 @@ class TrainTests(unittest.TestCase):
             self.assertGreater(handoffs, 1)
             self.assertSameNetwork(whole, parts)
 
-    # every feature is the default's or a fair draw, by the chance given
     def test_blended_start_blends_default_with_uniform(self):
         random.seed(9)
         default = stage_full_game().vector
