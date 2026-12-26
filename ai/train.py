@@ -29,8 +29,6 @@ PCR = 0.25
 NOISE = 0.25
 # blend final outcome with root value to lower variance
 OUTCOME_WEIGHT = 0.75
-# surprises from inside the search trees, per new position and per replay sample
-SURPRISES = 0.25
 # moves at temperature 1 per game turn left
 EXPLORE = 3
 # the final network is the average over this last share of the run
@@ -67,7 +65,6 @@ class Progress:
     curriculum: list
     seed: int
     buffer: deque
-    surprises: deque
     average: AveragedModel
     # games in the next phase, sized from the last phase's positions per game
     phase_games: int
@@ -91,33 +88,27 @@ def collect(conns, model, progress, stage, games):
     for game in range(games):
         start = blended_start(stage.chance * (1 - (progress.stage_games + game) / stage.games))
         jobs.append((start, (player,), first + game, EXPLORE * (TURNS + 1 - start.turn)))
-    samples, surprises, wins = [], [], {BRITISH_WIN: 0, MYSORE_WIN: 0}
+    samples, wins = [], {BRITISH_WIN: 0, MYSORE_WIN: 0}
     for winner, _, positions in run(conns, {"learner": export(model)}, jobs):
         wins[winner] += 1
-        # Train only on full searches
-        searched = [position for position in positions if position.full]
-        for position in searched:
-            target = OUTCOME_WEIGHT * winner + (1 - OUTCOME_WEIGHT) * position.value
-            samples.append(Sample(position.vector, position.legal, position.policy, target))
-        found = [position.surprise for position in searched if position.surprise]
-        # rounds up or down at random, so short games give their share
-        count = int(len(searched) * SURPRISES + random.random())
-        surprises += sorted(found, key=lambda surprise: surprise.gap, reverse=True)[:count]
-    return samples, surprises, wins
+        for position in positions:
+            # Train only on full searches
+            if position.full:
+                target = OUTCOME_WEIGHT * winner + (1 - OUTCOME_WEIGHT) * position.value
+                samples.append(Sample(position.vector, position.legal, position.policy, target))
+    return samples, wins
 
 
-def train_step(model, optimizer, batch, surprises):
-    vectors = torch.tensor(np.array([sample.vector for sample in batch + surprises]), dtype=torch.float32)
+def train_step(model, optimizer, batch):
+    vectors = torch.tensor(np.array([sample.vector for sample in batch]), dtype=torch.float32)
     legal = torch.tensor(np.array([sample.legal for sample in batch]))
     policies = torch.tensor(np.array([sample.policy for sample in batch]))
-    targets = [sample.target for sample in batch] + [surprise.value for surprise in surprises]
-    targets = torch.tensor(targets, dtype=torch.float32)[:, None]
+    targets = torch.tensor([[sample.target] for sample in batch], dtype=torch.float32)
     # export switches to eval mode
     model.train()
     value_logits, policy_logits = model(vectors, value_logits=True)
-    # surprises add to the value loss at the weight of an ordinary sample, and have no policy
-    value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2, reduction="sum") / len(batch)
-    policy_loss = F.cross_entropy(policy_logits[:len(batch)].masked_fill(~legal, -1e9), policies)
+    value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2)
+    policy_loss = F.cross_entropy(policy_logits.masked_fill(~legal, -1e9), policies)
     optimizer.zero_grad()
     (value_loss + policy_loss).backward()
     optimizer.step()
@@ -128,16 +119,13 @@ def phase(conns, model, optimizer, progress):
     stage = progress.curriculum[progress.stage]
     games = min(progress.phase_games, stage.games - progress.stage_games)
     started = time.perf_counter()
-    samples, surprises, wins = collect(conns, model, progress, stage, games)
+    samples, wins = collect(conns, model, progress, stage, games)
     rate = len(samples) / (time.perf_counter() - started)
     progress.buffer.extend(samples)
-    progress.surprises.extend(surprises)
     progress.games += games
     progress.positions += len(samples)
     while len(progress.buffer) > buffer_size(progress.positions):
         progress.buffer.popleft()
-    while len(progress.surprises) > SURPRISES * len(progress.buffer):
-        progress.surprises.popleft()
     progress.phase_games = ceil(PHASE * games / len(samples))
     # Positions collected before the buffer is ready earn no credit or stage games, so warmup never ends in a burst
     ready = len(progress.buffer) >= WARMUP
@@ -151,12 +139,11 @@ def phase(conns, model, optimizer, progress):
         steps = progress.credit // BATCH
         progress.credit -= steps * BATCH
         started = time.perf_counter()
-        replay, surprises = list(progress.buffer), list(progress.surprises)
+        replay = list(progress.buffer)
         averaging = progress.share() > 1 - AVERAGED
         losses = []
         for _ in range(steps):
-            extra = random.sample(surprises, round(SURPRISES * BATCH))
-            losses.append(train_step(model, optimizer, random.sample(replay, BATCH), extra))
+            losses.append(train_step(model, optimizer, random.sample(replay, BATCH)))
             if averaging:
                 progress.average.update_parameters(model)
         elapsed = time.perf_counter() - started
@@ -193,7 +180,7 @@ def train(folder, seed, curriculum=CURRICULUM, workers=WORKERS, deadline=None):
     torch.manual_seed(seed)
     model = AlphaTiger()
     # a run averages about 8 trained positions per game
-    progress = Progress(curriculum, seed, deque(), deque(), AveragedModel(model), PHASE // 8)
+    progress = Progress(curriculum, seed, deque(), AveragedModel(model), PHASE // 8)
     loop(folder, model, adamw(model, LR), progress, workers, deadline)
 
 

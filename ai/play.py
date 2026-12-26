@@ -9,8 +9,6 @@ from game.native._game import copy_from, get_legal_moves, get_luck_outcomes, get
 
 # fast searches spend this fraction of the simulations
 FAST = 5
-# below this a searched value is too rough to learn from
-SURPRISE_VISITS = 10
 
 
 @dataclass
@@ -24,14 +22,6 @@ class Player:
 
 
 @dataclass
-class Surprise:
-    vector: np.ndarray
-    value: float
-    # how far search moved from the network's value
-    gap: float
-
-
-@dataclass
 class Position:
     vector: np.ndarray
     legal: np.ndarray
@@ -39,17 +29,6 @@ class Position:
     policy: np.ndarray
     value: float
     full: bool
-    surprise: Surprise | None
-
-
-# the position inside the tree that search changed its mind about most
-def find_surprise(tree):
-    nodes = [node for node in tree.table.values() if node is not tree.root and node.is_expanded
-             and node.visit_count >= SURPRISE_VISITS and not node.state.is_luck]
-    if not nodes:
-        return None
-    node = max(nodes, key=lambda node: abs(node.eval - node.utility))
-    return Surprise(node.state.vector.copy(), node.eval, abs(node.eval - node.utility))
 
 
 def play(start, players, seed, cutoff):
@@ -84,8 +63,7 @@ def play(start, players, seed, cutoff):
             move, policy = tree.find_move(state, player.simulations, temperature)
         else:
             move, policy = tree.find_move(state, player.simulations // FAST, temperature, depsilon=0.0)
-        surprise = find_surprise(tree) if full else None
-        positions.append(Position(state.vector.copy(), get_legal_moves(state), policy, tree.root.eval, full, surprise))
+        positions.append(Position(state.vector.copy(), get_legal_moves(state), policy, tree.root.eval, full))
         replay.append(move)
         state = roll(get_next_state(state, move))
     return winner, replay, positions

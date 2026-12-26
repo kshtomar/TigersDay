@@ -64,7 +64,7 @@ class ExperimentTests(unittest.TestCase):
     @patch.multiple("lab.experiment", PAIRS=2, SIMULATIONS=10)
     def test_experiment_plays_panel(self):
         with tempfile.TemporaryDirectory() as folder:
-            experiment(folder, 3, [replace(FULL, games=18, sims=40)], ["v8", "v11"])
+            experiment(folder, 3, [replace(FULL, games=18, sims=10)], ["v8", "v11"])
             results = json.loads(Path(folder, "results.json").read_text())
         self.assertEqual({name: np.shape(rows) for name, rows in results.items()}, {"v8": (2, 2), "v11": (2, 2)})
 

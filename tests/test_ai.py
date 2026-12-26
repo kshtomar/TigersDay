@@ -115,8 +115,8 @@ class AITests(unittest.TestCase):
         torch.testing.assert_close(values, network(vectors)[0])
 
 
-# a tiny run that still warms up, trains, finds surprises, crosses a stage and averages its weights
-TINY = [replace(BLENDED, games=12, sims=40), replace(FULL, games=6, sims=40)]
+# a tiny run that still warms up, trains, crosses a stage and averages its weights
+TINY = [replace(BLENDED, games=12, sims=10), replace(FULL, games=6, sims=10)]
 
 
 def weights(folder):
