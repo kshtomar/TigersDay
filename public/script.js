@@ -119,6 +119,8 @@ let currentGameState = null;
 let currentBitString = "";
 let lastUiState = null;
 let lastWinner = 0;
+// Who resigned, for the outcome
+let resignation;
 let warTimer = null;
 let aiTimer = null;
 let tutorialOpen = true;
@@ -420,13 +422,13 @@ function showGameOver(winner, detail) {
   track.querySelector('.track-outcome').innerHTML = `<b class="${winner === Constants.BRITISH_WIN ? 'british' : 'mysore'}">${winner === Constants.BRITISH_WIN ? 'British' : 'Mysore'}</b> victory<small>${detail}</small>`;
 }
 
-function updateTurnHeader(uiState, winner) {
+function updateTurnHeader(uiState, winner, detail = winner === Constants.BRITISH_WIN ? 'Army in all 5 keys' : '4th war ended') {
+  renderBattleMarker(uiState);
   if (winner !== 0) {
-    showGameOver(winner, winner === Constants.BRITISH_WIN ? 'Army in all 5 keys' : '4th war ended');
+    showGameOver(winner, detail);
     return;
   }
   renderTrack(document.getElementById('impulse-track'), uiState);
-  renderBattleMarker(uiState);
   updateActionButtons();
 }
 
@@ -446,20 +448,25 @@ function handlePassClick() {
 }
 
 function concede(side) {
-  const winner = side === 'british' ? Constants.MYSORE_WIN : Constants.BRITISH_WIN;
-  showVictoryTransition(winner, `${side.toUpperCase()} RESIGNED`);
-  showGameOver(winner, `${title(side)} resigned`);
+  stopAiSearch();
+  lastWinner = side === 'british' ? Constants.MYSORE_WIN : Constants.BRITISH_WIN;
+  resignation = `${title(side)} resigned`;
   currentMoves = [];
-  clearSelection();
+  selection = null;
+  renderGame();
+  renderDebugMoveList();
+  showVictoryTransition(lastWinner, resignation.toUpperCase());
 }
 
 function handleResignClick() {
-  if (Updater.getStateWinner(currentGameState) !== 0) return;
+  if (lastWinner !== 0) return;
   if (!confirm('Are you sure you want to resign? This will concede the match.')) return;
+  // friends sharing a device take turns at the button
+  const side = matchMode === 'human' ? sideToMove(lastUiState) : humanPlayerSide;
   if (matchMode === 'p2p_multiplayer') {
-    multiplayerManager.sendResign(localSide());
+    multiplayerManager.sendResign(side);
   }
-  concede(localSide());
+  concede(side);
 }
 
 // The sims slider runs logarithmically from 400 to 1,000,000, snapping to round numbers
@@ -833,7 +840,8 @@ function closeSettings() {
 }
 
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.faction-column, .drawer-tab')) setDrawer('');
+  // a clicked card is redrawn by now, so closest would miss its column
+  if (!e.composedPath().some(el => el.matches?.('.faction-column, .drawer-tab'))) setDrawer('');
 });
 
 document.addEventListener('keydown', (e) => {
@@ -844,12 +852,13 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-const localSide = () => matchMode === 'p2p_multiplayer' ? multiplayerManager.mySide : humanPlayerSide;
+const otherSide = side => side === 'british' ? 'mysore' : 'british';
 
 function buildPlayerMap() {
   const other = { human_vs_ai: 'ai', human: 'human', p2p_multiplayer: 'remote', ai_vs_ai: 'ai' }[matchMode];
   players = { british: other, mysore: other };
-  if (matchMode !== 'ai_vs_ai') players[localSide()] = 'human';
+  if (matchMode !== 'ai_vs_ai') players[humanPlayerSide] = 'human';
+  document.querySelectorAll('#human-side-row .side').forEach(b => b.setAttribute('aria-pressed', b.value === humanPlayerSide));
 }
 
 const sideToMove = uiState => stepSide(uiState.who_to_move).toLowerCase();
@@ -1133,9 +1142,14 @@ function showVictoryTransition(winner, detail) {
   showTransition(title, detail || (winner === Constants.BRITISH_WIN ? 'ARMY IN ALL 5 KEYS' : '4TH WAR ENDED'), false, winner === Constants.BRITISH_WIN ? 'british' : 'mysore');
 }
 
+function stopAiSearch() {
+  if (aiSearch.busy) aiSearch.cancel();
+  document.getElementById('impulse-track').classList.remove('thinking');
+}
+
 function scheduleAiMove() {
   clearTimeout(aiTimer);
-  if (tutorialOpen || warTimer !== null || !lastUiState || Updater.getStateWinner(currentGameState) !== 0) return;
+  if (tutorialOpen || warTimer !== null || !lastUiState || lastWinner !== 0) return;
   if (players[sideToMove(lastUiState)] === 'ai') {
     const delay = players.british === 'ai' && players.mysore === 'ai' ? 600 : 250;
     aiTimer = setTimeout(triggerAiMove, delay);
@@ -1144,11 +1158,13 @@ function scheduleAiMove() {
 
 // Shows a new live position, announcing a new war unless the position was loaded
 function showState(state, announceWar = true) {
+  stopAiSearch();
   const data = generateGameData(state);
   const previousTurn = lastUiState?.turn;
   const previousWinner = lastWinner;
   currentGameState = state;
   lastWinner = data.winner;
+  resignation = undefined;
   currentBitString = data.state_str;
   lastUiState = data.ui_state;
   currentMoves = data.moves;
@@ -1176,16 +1192,14 @@ function renderGame() {
   renderNodes(lastUiState.nodes);
   refreshMapHighlights();
   renderAllCards();
-  updateTurnHeader(lastUiState, lastWinner);
+  updateTurnHeader(lastUiState, lastWinner, resignation);
 }
 
 async function triggerAiMove() {
-  if (tutorialOpen || warTimer !== null || Updater.getStateWinner(currentGameState) !== 0) return;
+  if (tutorialOpen || warTimer !== null || lastWinner !== 0) return;
   const state = currentGameState;
-  const track = document.getElementById('impulse-track');
-  track.classList.add('thinking');
+  document.getElementById('impulse-track').classList.add('thinking');
   const { bestMove } = await aiSearch.search(state, mctsSims, () => currentGameState !== state);
-  track.classList.remove('thinking');
   const next = Updater.getNextState(state, bestMove);
   showState(Updater.resolveLuck(next));
 }
@@ -1224,8 +1238,9 @@ function handleGameModeChange(mode) {
 
 function handleHumanSideChange(side) {
   humanPlayerSide = side;
-  document.querySelectorAll('#human-side-row .side').forEach(b => b.setAttribute('aria-pressed', b.value === side));
   initGame();
+  multiplayerManager.sendSide(otherSide(side));
+  multiplayerManager.sendReset();
 }
 
 const loadState = (str, announceWar) => showState(GameState.read_str(str), announceWar);
@@ -1233,10 +1248,16 @@ const loadState = (str, announceWar) => showState(GameState.read_str(str), annou
 function setupMultiplayerCallbacks() {
   multiplayerManager.onStatusChange = status => {
     document.getElementById('p2p-status-pill').textContent = status;
-    if (status === 'connected') {
-      buildPlayerMap();
-      closeSettings();
-    }
+    if (status === 'connected') closeSettings();
+  };
+  // the guest takes the other side of the host's game
+  multiplayerManager.onGuest = () => {
+    multiplayerManager.sendSide(otherSide(humanPlayerSide));
+    multiplayerManager.sendState(currentBitString);
+  };
+  multiplayerManager.onSide = side => {
+    humanPlayerSide = side;
+    buildPlayerMap();
   };
   multiplayerManager.onState = loadState;
   multiplayerManager.onReset = initGame;
@@ -1246,7 +1267,7 @@ function setupMultiplayerCallbacks() {
 
 async function handleHostGameClick() {
   setupMultiplayerCallbacks();
-  document.getElementById('room-code-val').textContent = await multiplayerManager.hostGame(humanPlayerSide);
+  document.getElementById('room-code-val').textContent = await multiplayerManager.hostGame();
   document.getElementById('room-code-box').classList.remove('hidden');
 }
 
@@ -1269,6 +1290,7 @@ function loadBinaryState() {
   const str = document.getElementById('binary-load-input').value.trim();
   if (!str) return;
   loadState(str, false);
+  multiplayerManager.sendState(str);
   closeSettings();
 }
 
