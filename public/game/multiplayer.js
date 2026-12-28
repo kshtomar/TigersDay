@@ -9,15 +9,14 @@
   // no I, O, 0 or 1, which read alike
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-  const other = side => side === 'british' ? 'mysore' : 'british';
-
   class MultiplayerManager {
     constructor() {
       this.peer = null;
       this.conn = null;
       this.isHost = false;
-      this.mySide = 'british';
       this.onStatusChange = null;
+      this.onGuest = null;
+      this.onSide = null;
       this.onState = null;
       this.onReset = null;
       this.onResign = null;
@@ -40,9 +39,8 @@
       });
     }
 
-    async hostGame(side) {
+    async hostGame() {
       this.isHost = true;
-      this.mySide = side;
       const code = 'TIGER-' + Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       await this.open(code);
       this.setStatus('hosting');
@@ -59,8 +57,7 @@
       this.conn?.close();
       this.conn = conn;
       conn.on('open', () => {
-        // the host tells the guest which side it plays
-        if (this.isHost) this.send({ type: 'side', side: other(this.mySide) });
+        if (this.isHost) this.onGuest();
         this.setStatus('connected');
       });
       conn.on('data', data => this.receive(data));
@@ -74,8 +71,7 @@
     receive(data) {
       switch (data.type) {
         case 'side':
-          this.mySide = data.side;
-          this.setStatus(this.status);
+          this.onSide(data.side);
           break;
         case 'state':
           this.onState(data.state);
@@ -92,6 +88,10 @@
     // before anyone joins, there is no one to tell
     send(data) {
       if (this.conn?.open) this.conn.send(data);
+    }
+
+    sendSide(side) {
+      this.send({ type: 'side', side });
     }
 
     sendState(state) {
