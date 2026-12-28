@@ -15,9 +15,9 @@ from lab.rating import rate
 # set by lab/Protocol.md
 SIMULATIONS = 400
 PAIRS = 250
-# Elo SD from 16 seeds of one recipe (checkpoints/seed-noise-20261126/rescale.py)
-SEED_NOISE = 19
-MATCHUP_NOISE = 13
+# Elo SD at 45M simturns, from 286 runs
+SEED_NOISE = 6
+MATCHUP_NOISE = 7
 
 
 # the recipe resized to a budget in simturns

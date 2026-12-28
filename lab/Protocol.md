@@ -66,11 +66,13 @@ Else consider as option for versioned release.
 
 ## Noise
 
-A run's rating has three independent sources of noise ([evidence](../SEED_NOISE_RESULTS.md)):
+A run's rating has three independent sources of noise, measured at 45 million simturns:
 
-- **Seed: SD 19 Elo** from different training RNG seed.
-- **Matchup: SD 13 Elo per opponent** from non transitivity against opponents.
-- **Evaluation: SD 11 Elo per 500-pair match** from binomial sampling in match games.
+- **Seed: SD 6 Elo** from different training RNG seed.
+- **Matchup: SD 7 Elo per opponent** from non transitivity against opponents.
+- **Evaluation: SD 10 Elo per 500-pair match** from binomial sampling in match games.
+
+At 5.6 million simturns, seed is 16 and matchup is 10.
 
 Add variance for both runs, such as the control and experiment runs.
 Reported automatically by experiment.py
@@ -108,7 +110,7 @@ Commit with findings. Push only on human approval.
 ## Limitations
 
 This protocol might not be suited for ideas linked to scale.
-Noise has been measured only for curriculum at experimental scale.
+Noise has been measured only for curriculum training.
 
 ## Autoresearch
 
