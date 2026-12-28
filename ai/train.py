@@ -84,6 +84,14 @@ def collect(conns, model, progress, stage, games):
     return samples, wins
 
 
+def compute_loss(model, vectors, legal, targets, policies):
+    value_logits, policy_logits = model(vectors, value_logits=True)
+    value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2)
+    log_policy = F.log_softmax(policy_logits.masked_fill(~legal, -1e9), dim=-1)
+    policy_loss = F.kl_div(log_policy, policies, reduction='batchmean')
+    return value_loss, policy_loss
+
+
 def train_step(model, optimizer, batch):
     vectors = torch.tensor(np.array([sample.vector for sample in batch]), dtype=torch.float32)
     legal = torch.tensor(np.array([sample.legal for sample in batch]))
@@ -91,9 +99,7 @@ def train_step(model, optimizer, batch):
     targets = torch.tensor([[sample.target] for sample in batch], dtype=torch.float32)
     # export switches to eval mode
     model.train()
-    value_logits, policy_logits = model(vectors, value_logits=True)
-    value_loss = F.binary_cross_entropy_with_logits(value_logits, (targets + 1) / 2)
-    policy_loss = F.cross_entropy(policy_logits.masked_fill(~legal, -1e9), policies)
+    value_loss, policy_loss = compute_loss(model, vectors, legal, targets, policies)
     optimizer.zero_grad()
     (value_loss + policy_loss).backward()
     optimizer.step()

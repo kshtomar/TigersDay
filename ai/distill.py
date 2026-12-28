@@ -5,13 +5,12 @@ import time
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 from ai.batch import pool, run
 from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import Player
 from ai.curriculum import stage_full_game
-from ai.train import NOISE, WORKERS
+from ai.train import NOISE, WORKERS, compute_loss
 from game.constants import MOVE_VECTOR_LENGTH
 
 # for 45M simturns of games
@@ -139,13 +138,6 @@ def stream_batches(data, indices):
         x, moves, v, probs = (torch.from_numpy(read_rows(data[key], idx)) for key in FIELDS[:-1])
         m, p = expand(moves, probs)
         yield x.float(), m, v[:, None], p
-
-
-def compute_loss(model, x, m, v, p):
-    pv, lg = model(x, value_logits=True)
-    lv = F.binary_cross_entropy_with_logits(pv, (v + 1) / 2)
-    lp = F.kl_div(F.log_softmax(lg.masked_fill(~m, -1e9), dim=-1), p, reduction='batchmean')
-    return lv, lp
 
 
 @torch.no_grad()
