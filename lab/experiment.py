@@ -24,6 +24,7 @@ MATCHUP_NOISE = 13
 def scaled(budget, sims):
     blended, full = (replace(stage, sims=sims) for stage in CURRICULUM)
     share = (budget - simturns([blended])) / simturns([full])
+    # blend games stay fixed at every budget
     return [blended, replace(full, games=round(full.games * share))]
 
 

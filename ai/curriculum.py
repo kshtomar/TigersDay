@@ -43,5 +43,6 @@ class Stage:
 
 
 BLEND = Stage(1, 40_000, 100, 3.25)
+# no chance of randomizing
 FULL = Stage(0, 250_000, 100, 4)
 CURRICULUM = [BLEND, FULL]
