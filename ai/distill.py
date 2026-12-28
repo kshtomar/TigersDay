@@ -186,7 +186,6 @@ def train_student(student, data, device, seed):
             opt.step()
             sched.step()
 
-        # Early stop if validation loss not improving
         val_v, val_p = evaluate(student, data, validation, device)
         print(f"Epoch {ep:2d}: BCE={val_v:.4f}, KL={val_p:.4f}", flush=True)
 
