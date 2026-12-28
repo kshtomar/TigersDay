@@ -15,7 +15,7 @@ from ai.batch import playable, pool, run
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
-from ai.curriculum import BLENDED, FULL, blended_start, stage_full_game
+from ai.curriculum import BLEND, FULL, stage_blend_game, stage_full_game
 from ai.train import continue_from, train
 from game.constants import *
 from game.native._game import copy_from
@@ -51,7 +51,7 @@ class AITests(unittest.TestCase):
         for chance, budget in ((1, 800), (0.5, 800), (0, 4000)):
             random.seed(71)
             np.random.seed(71)
-            state = blended_start(chance)
+            state = stage_blend_game(chance)
             random.seed(72)
             np.random.seed(72)
             reference = MCTS(model).search(state, budget)
@@ -78,7 +78,7 @@ class AITests(unittest.TestCase):
         player = Player("first", 20, full=0.5, noise=0.25)
         random.seed(32)
         np.random.seed(32)
-        starts = [stage_full_game(), blended_start(1)]
+        starts = [stage_full_game(), stage_blend_game(1)]
         # self-play, then a match between different networks
         return networks, [(start, players) for start in starts for players in ((player,), (player, Player("second", 10)))]
 
@@ -116,7 +116,7 @@ class AITests(unittest.TestCase):
 
 
 # a tiny run that still warms up, trains, crosses a stage and averages its weights
-TINY = [replace(BLENDED, games=12, sims=10), replace(FULL, games=6, sims=10)]
+TINY = [replace(BLEND, games=12, sims=10), replace(FULL, games=6, sims=10)]
 
 
 def weights(folder):
@@ -162,7 +162,7 @@ class TrainTests(unittest.TestCase):
             self.assertGreater(handoffs, 1)
             self.assertSameNetwork(whole, parts)
 
-    def test_blended_start_blends_default_with_uniform(self):
+    def test_stage_blend_game_blends_default_with_uniform(self):
         random.seed(9)
         default = stage_full_game().vector
         fair = np.full(GAME_VECTOR_LENGTH, 0.5)
@@ -172,7 +172,7 @@ class TrainTests(unittest.TestCase):
         # never in a battle
         fair[GameState.IDX_COMBAT_STRENGTH_OFFSET:] = default[GameState.IDX_COMBAT_STRENGTH_OFFSET:]
         for chance in (0, 0.3, 1):
-            shares = np.mean([blended_start(chance).vector for _ in range(4000)], axis=0)
+            shares = np.mean([stage_blend_game(chance).vector for _ in range(4000)], axis=0)
             np.testing.assert_allclose(shares, chance * fair + (1 - chance) * default, atol=0.04)
 
 

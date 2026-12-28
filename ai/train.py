@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from torch.optim.swa_utils import AveragedModel
 
 from ai.batch import pool, run
-from ai.curriculum import CURRICULUM, blended_start
+from ai.curriculum import CURRICULUM, stage_blend_game
 from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import FAST, Player
 from game.constants import BRITISH_WIN, MYSORE_WIN, TURNS
@@ -86,7 +86,7 @@ def collect(conns, model, progress, stage, games):
     first = progress.seed * 2**32 + progress.games
     jobs = []
     for game in range(games):
-        start = blended_start(stage.chance * (1 - (progress.stage_games + game) / stage.games))
+        start = stage_blend_game(stage.chance * (1 - (progress.stage_games + game) / stage.games))
         jobs.append((start, (player,), first + game, EXPLORE * (TURNS + 1 - start.turn)))
     samples, wins = [], {BRITISH_WIN: 0, MYSORE_WIN: 0}
     for winner, _, positions in run(conns, {"learner": export(model)}, jobs):

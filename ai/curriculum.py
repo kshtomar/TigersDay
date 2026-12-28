@@ -20,7 +20,7 @@ def stage_full_game() -> GameState:
     state.default_setup()
     return state
 
-def blended_start(chance) -> GameState:
+def stage_blend_game(chance) -> GameState:
     state = stage_full_game()
     changes = state.set_node_empty, state.set_node_fort, state.set_node_tired_army, state.set_node_fresh_army
     for node in range(NODES):
@@ -37,6 +37,6 @@ def blended_start(chance) -> GameState:
     return state
 
 
-BLENDED = Stage(1, 40_000, 100, 3.25)
+BLEND = Stage(1, 40_000, 100, 3.25)
 FULL = Stage(0, 250_000, 100, 4)
-CURRICULUM = [BLENDED, FULL]
+CURRICULUM = [BLEND, FULL]

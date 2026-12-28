@@ -11,7 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 from ai.batch import pool
-from ai.curriculum import BLENDED, FULL
+from ai.curriculum import BLEND, FULL
 from ai.play import Player
 from ai.train import simturns
 from lab.experiment import MATCHUP_NOISE, SEED_NOISE, compare, experiment, scaled
@@ -57,7 +57,7 @@ class ExperimentTests(unittest.TestCase):
     def test_scaled_spends_budget_on_full_games(self):
         for budget, sims in ((5.6e6, 50), (44.8e6, 100), (179e6, 100)):
             blended, full = scaled(budget, sims)
-            self.assertEqual((blended.games, full.sims), (BLENDED.games, sims))
+            self.assertEqual((blended.games, full.sims), (BLEND.games, sims))
             self.assertAlmostEqual(simturns([blended, full]) / budget, 1, places=4)
 
     @patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16)
