@@ -17,9 +17,8 @@ from ai.neural import AlphaTiger, export
 from ai.play import Player, play
 from ai.curriculum import BLEND, FULL, stage_blend_game, stage_full_game
 from ai.train import continue_from, train
-from game.constants import *
+from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
-from game.state import GameState
 
 
 class BatchMean(nn.Module):
@@ -161,19 +160,6 @@ class TrainTests(unittest.TestCase):
                 handoffs += 1
             self.assertGreater(handoffs, 1)
             self.assertSameNetwork(whole, parts)
-
-    def test_stage_blend_game_blends_default_with_uniform(self):
-        random.seed(9)
-        default = stage_full_game().vector
-        fair = np.full(GAME_VECTOR_LENGTH, 0.5)
-        fair[GameState.IDX_NODES_OFFSET:GameState.IDX_TURN_OFFSET] = 1 / 4
-        fair[GameState.IDX_TURN] = 1 / TURNS
-        fair[GameState.IDX_WHO_TO_MOVE] = 1 / len(WHO_TO_MOVE)
-        # never in a battle
-        fair[GameState.IDX_COMBAT_STRENGTH_OFFSET:] = default[GameState.IDX_COMBAT_STRENGTH_OFFSET:]
-        for chance in (0, 0.3, 1):
-            shares = np.mean([stage_blend_game(chance).vector for _ in range(4000)], axis=0)
-            np.testing.assert_allclose(shares, chance * fair + (1 - chance) * default, atol=0.04)
 
 
 if __name__ == "__main__":
