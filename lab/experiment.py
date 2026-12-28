@@ -22,9 +22,10 @@ MATCHUP_NOISE = 13
 
 # the recipe resized to a budget in simturns
 def scaled(budget, sims):
-    stages = [replace(stage, sims=sims) for stage in CURRICULUM]
-    share = budget / simturns(stages)
-    return [replace(stage, games=round(stage.games * share)) for stage in stages]
+    blended, full = (replace(stage, sims=sims) for stage in CURRICULUM)
+    share = (budget - simturns([blended])) / simturns([full])
+    # blend games stay fixed at every budget
+    return [blended, replace(full, games=round(full.games * share))]
 
 
 def evaluate(folder, network, panel):
