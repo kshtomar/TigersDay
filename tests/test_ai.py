@@ -132,9 +132,9 @@ class AITests(unittest.TestCase):
             np.testing.assert_array_equal(vectors[here], [position.vector for position in positions])
             np.testing.assert_array_equal(legal[here], [position.legal for position in positions])
             np.testing.assert_allclose(policies[here], [position.policy for position in positions])
-            values = np.array([position.value for position in positions[1:]])
-            following = (1 - LAMBDA) * values + LAMBDA * targets[here][1:, 0]
-            np.testing.assert_allclose(targets[here][:, 0], [*following, winner], atol=1e-5)
+            values = np.array([position.value for position in positions])
+            following = np.array([*targets[here][1:, 0], winner])
+            np.testing.assert_allclose(targets[here][:, 0], (1 - LAMBDA) * values + LAMBDA * following, atol=1e-5)
 
 
 # a tiny run that still warms up, trains, crosses a stage and decays its LR

@@ -32,12 +32,12 @@ FIELDS = ('states', 'moves', 'values', 'probs', 'game_ids')
 
 
 def td_lambda(values, outcome):
-    # leave out the position value itself
+    # include the position value itself since teacher != student
     targets = np.empty(len(values), dtype=np.float32)
     target = outcome
     for t in range(len(values) - 1, -1, -1):
-        targets[t] = target
         target = (1 - LAMBDA) * values[t] + LAMBDA * target
+        targets[t] = target
     return targets
 
 
