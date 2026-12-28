@@ -1,288 +1,110 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Tiger's Day – The Anglo-Mysore Wars</title>
-    <link rel="stylesheet" href="style.css?v=20261214-5">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tiger’s Day: The Anglo-Mysore Wars, 1767–1799</title>
+<link id="icon" rel="icon" type="image/svg+xml">
+<!-- only fetched where the system has no Baskerville -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="style.css">
 </head>
+<body data-drawer="">
 
-<body>
+<main>
+  <section id="map" aria-label="Map">
+    <blockquote>“Better to live one day as a tiger than a thousand years as a sheep.”<cite>last words of Tipu Sultan</cite></blockquote>
+  </section>
 
-<header class="app-header">
-    <div class="header-branding">
-        <h1>The Tiger’s Day</h1>
-        <span class="header-subtitle">Anglo-Mysore Wars · 1767 – 1799</span>
+  <section id="hints" aria-label="Hints">
+    <div class="bar"><span>Mysore</span><output>0.00</output><span>British</span></div>
+    <ol class="lines"></ol>
+    <div class="forecast"><span>Board after move</span><span class="ahead-steps"></span><small></small></div>
+  </section>
+
+  <section id="log" aria-label="Move log" hidden>
+    <h3>Legal moves <span id="log-count"></span></h3>
+    <ul id="log-moves"></ul>
+  </section>
+
+  <header>
+    <h1>The Tiger’s Day</h1>
+    <p>The Anglo-Mysore Wars, 1767–1799</p>
+    <nav><button id="open-tutorial" class="link">Tutorial</button><button class="link" popovertarget="settings">Settings</button></nav>
+  </header>
+
+  <section id="track" aria-label="Turn">
+    <div class="war">
+      <h3>Turn</h3>
+      <ol id="wars"><li>I</li><li>II</li><li>III</li><li>IV</li></ol>
+      <p id="war-name"></p>
     </div>
-    
-    <div class="header-actions">
-        <blockquote class="header-quote">
-            “Better to live one day as a tiger than a thousand years as a sheep.”
-            <cite>— Tipu Sultan</cite>
-        </blockquote>
-        <button id="learn-toggle-btn" class="icon-btn guide-btn" title="Interactive Tutorial" aria-controls="learn-dialog" onclick="openTutorial()">Tutorial</button>
-
-        <button id="settings-toggle-btn" class="icon-btn" title="Settings & Options" aria-label="Settings" popovertarget="settings">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-        </button>
+    <div class="impulse">
+      <h3>Impulse</h3>
+      <ol id="impulse"><li></li><li></li><li></li><li>Resolve battle</li></ol>
     </div>
-</header>
-
-<div id="settings" class="settings" popover>
-    <div id="play-options">
-        <label>How to play
-            <select id="game-mode-select" onchange="handleGameModeChange(this.value)">
-                <option value="human_vs_ai">Play against the bot</option>
-                <option value="human">Play a friend on this device</option>
-                <option value="p2p_multiplayer">Play a friend online</option>
-                <option value="ai_vs_ai">Watch the bot play itself</option>
-            </select>
-        </label>
-        <div id="human-side-row" class="field">Play as
-            <p class="row"><button class="btn side" value="british" aria-pressed="true" onclick="handleHumanSideChange(this.value)">British</button><button class="btn side" value="mysore" aria-pressed="false" onclick="handleHumanSideChange(this.value)">Mysore</button></p>
-        </div>
-        <div id="multiplayer-panel" class="hidden">
-            <p class="settings-head">Online game <span id="p2p-status-pill">offline</span></p>
-            <p class="row"><button class="btn" onclick="handleHostGameClick()">Host room</button></p>
-            <p id="room-code-box" class="row hidden"><b id="room-code-val">TIGER-XXXX</b><button class="btn quiet" onclick="copyRoomCode()">Copy code</button></p>
-            <p class="row"><input type="text" id="join-room-input" placeholder="TIGER-ROOM" spellcheck="false"><button class="btn" onclick="handleJoinGameClick()">Join</button></p>
-        </div>
-        <hr>
-        <label class="check"><input type="checkbox" id="eval-toggle-checkbox" checked onchange="handleEvalToggle(this.checked)">Show who is ahead</label>
-        <small>Hints from the bot on suggested moves.</small>
-        <label>Bot thinking time <span id="mcts-sims-label">400 sims</span>
-            <input type="range" id="mcts-sims-slider" min="0" max="100" value="0" step="1" oninput="handleSimsSliderInput(this.value)">
-        </label>
-        <small>More simulations play stronger but slower.</small>
+    <div class="actions">
+      <button id="rest" class="banner-btn british" hidden>Rest</button>
+      <button id="pass" class="banner-btn" hidden>Pass</button>
+      <button id="resign" class="link">Resign</button>
     </div>
-    <hr>
-    <label class="check"><input type="checkbox" id="debug-toggle-checkbox" onchange="handleDebugToggle(this.checked)">Show move log</label>
-    <small>Every legal move, for debugging.</small>
-    <p class="row"><button class="btn quiet" onclick="saveBinaryState()">Copy game state</button><button class="btn quiet" onclick="resetGamePrompt()">Reset board</button></p>
-    <p class="row"><input type="text" id="binary-load-input" placeholder="Game state" spellcheck="false"><button class="btn" onclick="loadBinaryState()">Load</button></p>
-</div>
+    <p id="outcome" role="status"></p>
+  </section>
 
-<dialog id="learn-dialog" class="learn-dialog" aria-labelledby="learn-title" oncancel="event.preventDefault(); finishTutorial()">
-    <header class="learn-header">
-        <div>
-            <span id="setup-eyebrow" class="learn-eyebrow">The Tiger’s Day</span>
-            <span id="learn-eyebrow" class="learn-eyebrow hidden">Tutorial <span id="learn-progress"></span></span>
-        </div>
-        <nav id="setup-nav" aria-label="Play options">
-            <button id="setup-tutorial" class="learn-back" onclick="openTutorial()">Tutorial</button>
-            <button class="learn-next" onclick="beginFirstWar()">Begin</button>
-        </nav>
-        <nav id="learn-nav" class="hidden" aria-label="Tutorial navigation"><button class="learn-skip" onclick="finishTutorial()">Skip</button><button id="learn-back" class="learn-back" onclick="stepTutorial(-1)">Back</button><button id="learn-next" class="learn-next" onclick="stepTutorial(1)">Next</button></nav>
-    </header>
-    <div id="learn-body" class="learn-body" aria-live="polite" aria-atomic="true">
-        <h2 id="learn-title"></h2>
-        <section data-lesson="The Tiger’s Day" hidden>
-            <p class="learn-lead">4 turn game, each turn is 1 of the 4 Anglo-Mysore Wars</p>
-            <h3>Who you are</h3>
-            <div class="learn-columns">
-                <p><span class="learn-piece fort" aria-hidden="true"></span><span>Tipu Sultan<br>Sultanate of Mysore</span></p>
-                <p><span class="learn-piece army" aria-hidden="true"></span><span>Cornwallis<br>East India Company</span></p>
-            </div>
-            <h3>How you win</h3>
-            <div class="learn-columns">
-                <p>Survive to the end of turn 4</p>
-                <p>An army in all 5 keys</p>
-            </div>
-            <h3>Why it’s fun</h3>
-            <p>Simple yet complex<br>Abstract yet thematic<br>Asymmetric yet balanced<br>Skillful yet forgiving</p>
-        </section>
-        <section data-lesson="Turn sequence" class="learn-layout" hidden>
-            <div class="learn-rules">
-                <p class="learn-lead">British and Mysore draw all 6 cards<br>All British armies become Fresh<br>Play impulses until all armies are Tired</p>
-                <h3>Impulse</h3>
-                <ol class="learn-sequence">
-                    <li><strong>British move</strong><span>Tire a Fresh army and may move it</span></li>
-                    <li><strong>Mysore card</strong><span>May play a card</span></li>
-                    <li><strong>British card</strong><span>May play a card</span></li>
-                    <li><strong>Battles</strong><span>Resolved if any</span></li>
-                </ol>
-                <p>Only a single army or fort per space<br>Move to adjacent unless specified<br>Fort can never move into army</p>
-                <p class="learn-note">Click a Fresh army, then a glowing destination<br>Rest to Tire without moving<br>Pass to play no card</p>
-            </div>
-            <div data-demo="move" class="watch-player" aria-live="off"></div>
-        </section>
-        <section data-lesson="Cards can be played for" class="learn-layout" hidden>
-            <div class="learn-rules">
-                <ul class="learn-sequence">
-                    <li><strong>Card text</strong><span>Click the card body, then a glowing target</span></li>
-                    <li><strong>Draw</strong><span>Pick up a used card of lower number</span></li>
-                    <li><strong>Strength</strong><span>Add number to unresolved battle</span></li>
-                </ul>
-                <p>Each use exhausts the card<br>Keep all cards face up<br>Cannot deploy armies or forts on occupied space</p>
-                <p class="learn-note">Discard means randomly throw a card away<br>To draw, select an available card, then a highlighted used card<br>To add Strength, click the number seal<br>Escape clears selection</p>
-            </div>
-            <div data-demo="uses" class="watch-player" aria-live="off"></div>
-        </section>
-        <section data-lesson="Battles" class="learn-layout" hidden>
-            <div class="learn-rules">
-                <p class="learn-lead">When an army moves into a fort</p>
-                <div class="learn-equation"><span>1 per adjacent fort or army</span><b>+</b><span>number if card</span><b>=</b><span>Strength</span></div>
-                <p>Army remains at starting point<br>Resolve at end of impulse simultaneously<br>Moving out cancels battle</p>
-                <p>Adjacency counted on defending fort<br>Higher Strength wins, ties go to Mysore</p>
-                <p>If army loses, it does not move<br>If fort loses, remove it and army moves in<br>Losing player must discard</p>
-                <p class="learn-note">Count armies for British, forts for Mysore<br>Never move into existing defender</p>
-            </div>
-            <div data-demo="battle" class="watch-player" aria-live="off"></div>
-        </section>
-        <section data-lesson="British cards" class="learn-layout" hidden>
-            <div class="learn-rules">
-                <p class="learn-lead learn-legend"><span><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-18" y="-18" width="36" height="36" fill="var(--british-red)"/></svg>Fresh</span><span><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-18" y="-18" width="36" height="36" fill="var(--british-red)" opacity="0.55"/><line x1="-13" y1="-13" x2="13" y2="13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Tired</span></p>
-                <p class="learn-note">Every card can also draw a lower number or add Strength<br>Choose a card to watch it played</p>
-            </div>
-            <div data-demo="british" class="watch-player" aria-live="off"></div>
-        </section>
-        <section data-lesson="Mysore cards" class="learn-layout" hidden>
-            <div class="learn-rules">
-                <p class="learn-note">Every card can also draw a lower number or add Strength<br>Choose a card to watch it played</p>
-            </div>
-            <div data-demo="mysore" class="watch-player" aria-live="off"></div>
-        </section>
-        <section id="learn-setup" data-title="AlphaTiger & play options">
-            <div class="learn-layout">
-                <div class="learn-rules">
-                    <p class="learn-lead">Meet AlphaTiger, our bot. It combines a trained neural network with a search through possible moves to decide what to play, right in your browser.</p>
-                    <p id="learn-model-info" class="learn-note"></p>
-                    <p class="learn-note">Elo is an estimate relative to other AlphaTiger versions, with v8 set to 1,000. Playing strength also depends on thinking time.</p>
-                </div>
-                <div id="learn-play-options" class="settings"></div>
-            </div>
-        </section>
-    </div>
-</dialog>
-<div id="war-transition" class="war-transition hidden" role="status" aria-live="polite" aria-atomic="true">
-    <h2 id="war-title"></h2>
-    <p id="war-dates"></p>
-</div>
-<button class="drawer-tab mysore" aria-controls="mysore-column" onclick="setDrawer('mysore')">MYSORE</button>
-<button class="drawer-tab british" aria-controls="british-column" onclick="setDrawer('british')">BRITISH</button>
-
-<main class="game-container">
-    
-    <aside class="faction-column mysore-column" id="mysore-column">
-        <div id="mysore-cards-list" class="cards-deck">
-        </div>
-
-        <div class="faction-intel-panel">
-            <div class="intel-header">BOARD OBJECTIVES</div>
-            <div class="intel-content">
-                <p><strong>Win at the end of turn 4</strong></p>
-                <p class="legend-micro">
-                    <span><svg width="12" height="12"><polygon points="6,1 11,6 6,11 1,6" fill="var(--mysore-green)"/></svg> Fort</span>
-                    <span><svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="var(--chrome)" stroke="#999" stroke-width="1"/></svg> Key</span>
-                </p>
-            </div>
-        </div>
-    </aside>
-
-    <section class="board-section">
-        
-        <div id="eval-panel" class="eval-panel hidden">
-            <div id="eval-bar-track" class="eval-bar-track">
-                <div id="eval-bar-mysore" class="eval-bar-mysore" style="width: 50%;"></div>
-                <div id="eval-bar-score" class="eval-bar-score">0.00</div>
-            </div>
-
-            <div id="engine-lines-container" class="engine-lines-container"></div>
-
-            <div id="forecast-bar" class="forecast-bar"></div>
-        </div>
-
-        <div class="board-card" id="board-card">
-          <div class="board-frame">
-            <svg id="board" viewBox="0 25 760 818" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="var(--sea)"/>
-                        <stop offset="100%" stop-color="var(--sea)"/>
-                    </linearGradient>
-                    <linearGradient id="landGrad" x1="0" y1="0" x2=".25" y2="1">
-                        <stop offset="0%" stop-color="var(--parchment)"/>
-                        <stop offset="100%" stop-color="var(--parchment-dark)"/>
-                    </linearGradient>
-                    <filter id="nshadow">
-                        <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0007"/>
-                    </filter>
-                    <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
-                        <feGaussianBlur stdDeviation="4" result="blur" />
-                        <feComponentTransfer>
-                            <feFuncA type="linear" slope="1.8"/>
-                        </feComponentTransfer>
-                        <feMerge>
-                            <feMergeNode/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
-                    </filter>
-                </defs>
-                
-                <rect width="760" height="880" fill="url(#seaGrad)"/>
-                
-                <path id="india" d="M -100,-100 H 1000 V 1000 H -100 Z M -94,-58 L -96,-56 L -97,-51 L -97,919 L -96,925 L -90,926 L 595,925 L 597,924 L 597,921 L 597,834 L 596,822 L 593,812 L 594,789 L 604,771 L 604,766 L 602,760 L 602,754 L 612,740 L 618,729 L 615,718 L 616,708 L 621,701 L 627,689 L 629,688 L 650,705 L 658,715 L 663,727 L 673,734 L 680,751 L 690,756 L 692,763 L 691,776 L 693,781 L 701,786 L 713,786 L 716,789 L 718,818 L 725,831 L 728,841 L 728,921 L 730,925 L 948,926 L 954,925 L 955,919 L 955,-50 L 954,-57 L 946,-58 L 820,-58 L 815,-57 L 814,-53 L 814,27 L 811,31 L 778,63 L 773,71 L 769,83 L 769,92 L 772,102 L 766,113 L 755,128 L 750,132 L 744,134 L 721,134 L 707,134 L 702,136 L 699,139 L 697,143 L 694,159 L 686,182 L 683,187 L 680,189 L 676,188 L 665,180 L 654,180 L 634,189 L 622,201 L 612,222 L 604,257 L 607,272 L 608,294 L 623,307 L 633,309 L 635,312 L 635,325 L 634,328 L 632,330 L 619,330 L 617,331 L 620,352 L 613,358 L 610,366 L 611,373 L 613,378 L 625,389 L 627,420 L 625,432 L 620,443 L 617,464 L 597,489 L 589,506 L 583,525 L 590,556 L 592,598 L 600,623 L 600,629 L 597,631 L 590,632 L 561,631 L 551,633 L 547,635 L 541,653 L 537,674 L 531,682 L 522,688 L 516,697 L 515,703 L 516,709 L 519,715 L 524,720 L 524,723 L 513,727 L 485,732 L 462,740 L 460,743 L 459,748 L 459,765 L 457,778 L 453,786 L 439,803 L 431,810 L 427,813 L 407,815 L 398,814 L 397,816 L 395,825 L 383,826 L 378,826 L 377,825 L 375,817 L 371,808 L 370,799 L 357,787 L 343,769 L 329,744 L 316,727 L 313,711 L 319,700 L 321,689 L 320,681 L 290,600 L 273,568 L 261,541 L 260,539 L 253,538 L 245,530 L 243,523 L 243,516 L 239,507 L 229,491 L 222,487 L 219,478 L 204,456 L 197,438 L 188,383 L 177,357 L 165,343 L 164,335 L 165,322 L 162,310 L 155,291 L 149,278 L 136,261 L 126,237 L 115,227 L 102,211 L 99,191 L 96,184 L 95,177 L 91,172 L 85,148 L 79,136 L 73,115 L 72,106 L 64,93 L 64,87 L 63,81 L 62,52 L 64,46 L 63,42 L 64,21 L 63,-56 L 58,-58 Z" fill-rule="evenodd" fill="url(#landGrad)" stroke="var(--coast)" stroke-width="6"/>
-                
-                <g id="edge-layer"></g>
-
-                <g id="battle-layer"></g>
-
-                <g id="node-layer"></g>
-
-                <g id="forecast-layer"></g>
-            </svg>
-            <nav id="impulse-track" class="impulse-track" aria-label="Turn">
-                <div class="track-actions">
-                    <button id="rest-btn" class="btn track-btn" onclick="handleRestClick()" hidden>Rest</button>
-                    <button id="pass-btn" class="btn track-btn" onclick="handlePassClick()" hidden>Pass</button>
-                    <button class="btn quiet track-btn" onclick="handleResignClick()">Resign</button>
-                </div>
-            </nav>
-          </div>
-        </div>
-
-        <div id="debug-move-console" class="debug-move-console hidden">
-            <div class="debug-console-header">
-                <span>LEGAL MOVE VECTOR (V<sub>t</sub>)</span>
-                <span id="move-count-badge" class="badge">0</span>
-            </div>
-            <div id="move-list" class="debug-move-list"></div>
-        </div>
-    </section>
-
-    <aside class="faction-column british-column" id="british-column">
-        <div id="british-cards-list" class="cards-deck">
-        </div>
-
-        <div class="faction-intel-panel">
-            <div class="intel-header">VICTORY CONDITIONS</div>
-            <div class="intel-content">
-                <p><strong>Win if Army in all 5 Keys</strong></p>
-                <p class="legend-micro">
-                    <span><svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="var(--british-red)"/></svg> Fresh Army</span>
-                    <span><svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="var(--british-red)" opacity=".5"/><line x1="1" y1="1" x2="11" y2="11" stroke="white" stroke-width="2"/></svg> Tired Army</span>
-                </p>
-            </div>
-        </div>
-    </aside>
-
+  <section id="mysore-hand" class="hand-area" aria-label="Mysore cards"><p class="goal">Mysore win by lasting 4 turns</p></section>
+  <section id="british-hand" class="hand-area" aria-label="British cards"><p class="goal">British win by having <i class="glyph army" role="img" aria-label="an army"></i> in all 5 <i class="glyph key"></i> keys</p></section>
 </main>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<button id="mysore-tab" class="tab mysore" aria-controls="mysore-hand">MYSORE</button>
+<button id="british-tab" class="tab british" aria-controls="british-hand">BRITISH</button>
 
-<!-- game/ files share one version, which the search worker reuses for its imports -->
-<script src="game/constants.js?v=20261227-1"></script>
-<script src="game/state.js?v=20261227-1"></script>
-<script src="game/engine.js?v=20261227-1"></script>
-<script src="game/updater.js?v=20261227-1"></script>
-<script src="game/multiplayer.js?v=20261227-1"></script>
+<div id="settings" popover>
+  <label class="check"><input type="checkbox" id="show-log">Show move log</label>
+  <p class="row"><button id="copy-game" class="line-btn">Copy game state</button><button id="reset" class="line-btn">Reset board</button></p>
+  <form id="load" class="row"><input id="saved" aria-label="Game state" placeholder="Game state" pattern="\s*[01]{148}\s*" title="148 zeros and ones, from Copy game state" autocomplete="off" spellcheck="false"><button class="line-btn">Load</button></form>
+</div>
 
+<dialog id="guide" aria-labelledby="guide-title">
+  <header>
+    <h2 id="guide-title"></h2>
+    <span id="lesson-count"></span>
+    <nav id="lesson-buttons"><button id="skip" class="link">Skip</button><button id="back" class="line-btn">Back</button><button id="next" class="solid-btn">Next</button></nav>
+    <nav id="setup-buttons"><button id="setup-tutorial" class="line-btn">Tutorial</button><button id="begin" class="solid-btn">Begin</button></nav>
+  </header>
+  <div id="setup">
+    <div class="rules">
+      <p>Tipu Sultan vs Cornwallis<br>Sultanate of Mysore vs East India Company</p>
+      <p>AlphaTiger is the bot. It pairs a trained neural network with a search through possible moves, and runs in your browser.</p>
+      <p id="model"></p>
+      <p class="how">Elo compares AlphaTiger versions, with v8 at 1,000. Thinking time changes its strength too.</p>
+    </div>
+    <div id="play-options">
+      <label>How to play
+        <select id="mode">
+          <option value="bot">Play against the bot</option>
+          <option value="shared">Play a friend on this device</option>
+          <option value="online">Play a friend online</option>
+          <option value="watch">Watch the bot play itself</option>
+        </select>
+      </label>
+      <div id="side" class="row">Play as<button value="british" class="banner-btn british" aria-pressed="true">British</button><button value="mysore" class="banner-btn mysore" aria-pressed="false">Mysore</button></div>
+      <div id="online" hidden>
+        <p>Online game: <span id="room-status" role="status">offline</span></p>
+        <p class="row"><button id="host" class="line-btn">Host room</button><span id="room-made" hidden><b id="room-code"></b> <button id="copy-code" class="link">Copy code</button></span></p>
+        <form id="join" class="row"><input id="join-code" aria-label="Room code" placeholder="TIGER-ROOM" required autocomplete="off" spellcheck="false"><button class="line-btn">Join</button></form>
+      </div>
+      <label class="check"><input type="checkbox" id="show-hints" checked>Show who is ahead</label>
+      <label>Bot thinking time <span id="sims-label"></span><input type="range" id="sims" value="0"></label>
+    </div>
+  </div>
+  <div id="lessons"></div>
+</dialog>
+
+<div id="title-card" role="status" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <script src="model-info.js"></script>
-<script src="script.js?v=20261227-1"></script>
-
+<script src="app.js" type="module"></script>
 </body>
 </html>

@@ -1,42 +1,31 @@
-// Replays games recorded by test_public.py through the browser engine, printing each mismatch
-const fs = require('fs');
-const vm = require('vm');
+// Replays games recorded by test_public.py through the browser rules, printing each mismatch
+import { readFileSync } from 'node:fs';
+import { setup, legalMoves, play, discards, winner, save, load, notate, MOVES } from '../public/game/rules.js';
 
-const context = { Math };
-context.self = context.window = context;
-vm.createContext(context);
-for (const file of ['constants.js', 'state.js', 'engine.js', 'updater.js', 'replay.js']) {
-  vm.runInContext(fs.readFileSync(`${__dirname}/../public/game/${file}`, 'utf8'), context, { filename: file });
-}
-const { GameState, Engine, Updater, Replay } = context;
-
+const SCORE = { british: 1, mysore: -1, null: 0 };
 const mismatches = [];
 const check = (what, game, step, js, py) => {
   if (js !== py) mismatches.push(`${what} in game ${game} step ${step}: js ${js}, python ${py}`);
 };
-const bits = mask => Array.from(mask, legal => legal ? '1' : '0').join('');
 
-JSON.parse(fs.readFileSync(0)).forEach((game, g) => {
-  let state = new GameState();
-  state.default_setup();
+JSON.parse(readFileSync(0)).forEach((game, g) => {
+  let state = setup();
   game.forEach((step, i) => {
-    check('state', g, i, state.toString(), step.state);
-    check('winner', g, i, Updater.getStateWinner(state), step.winner);
-    const mask = Engine.getLegalMoves(state);
-    check('legal moves', g, i, bits(mask), step.mask);
+    check('state', g, i, save(state), step.state);
+    check('winner', g, i, SCORE[winner(state)], step.winner);
+    const legal = new Set(legalMoves(state).map(move => move.id));
+    check('legal moves', g, i, MOVES.map(move => legal.has(move.id) ? '1' : '0').join(''), step.mask);
     if (step.winner) return;
-    // the page lists one entry per legal move
-    check('move list', g, i, Engine.legalMovesDict(mask).length, step.mask.split('1').length - 1);
-    check('notation', g, i, Replay.notateMove(state, step.move), step.notation);
-    state = Updater.getNextState(state, step.move);
-    check('next state', g, i, state.toString(), step.next);
+    check('notation', g, i, notate(state, MOVES[step.move]), step.notation);
+    state = play(state, MOVES[step.move]);
+    check('next state', g, i, save(state), step.next);
     for (const [count, pick] of step.luck) {
-      const outcomes = Updater.getLuckOutcomes(state);
-      check('luck outcomes', g, i, outcomes.length, count);
-      state = outcomes[pick];
+      const ways = discards(state);
+      check('discards', g, i, ways.length, count);
+      state = ways[pick];
     }
     // saved games and online play send positions as strings
-    check('string round trip', g, i, GameState.read_str(state.toString()).toString(), state.toString());
+    check('string round trip', g, i, save(load(save(state))), save(state));
   });
 });
 console.log(JSON.stringify(mismatches.slice(0, 10)));

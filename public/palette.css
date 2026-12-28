@@ -1,0 +1,24 @@
+/* Every color on the site. Nothing else names a color */
+:root {
+  /* printed on the board */
+  --sea: #75caf9;
+  --coast: #5b9bd5;
+  --british: #ff5b4f;
+  --mysore: #70ad47;
+  --ink: #000;
+  --paper: #fff;
+  /* where a click can go */
+  --target: #e0a100;
+
+  /* mixed from those */
+  --tired: color-mix(in srgb, var(--british) 48%, var(--paper));
+  --british-ink: color-mix(in srgb, var(--british) 65%, var(--ink));
+  --mysore-ink: color-mix(in srgb, var(--mysore) 65%, var(--ink));
+  --target-wash: color-mix(in srgb, var(--target) 35%, transparent);
+  --faded: color-mix(in srgb, var(--ink) 58%, var(--paper));
+  --pale: color-mix(in srgb, var(--ink) 18%, var(--paper));
+  --hover: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  --shadow: color-mix(in srgb, var(--ink) 25%, transparent);
+  --halo: color-mix(in srgb, var(--paper) 80%, transparent);
+  --backdrop: color-mix(in srgb, var(--sea) 85%, transparent);
+}
