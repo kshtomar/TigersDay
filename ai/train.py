@@ -2,7 +2,7 @@ import os
 import random
 import time
 from collections import deque
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from math import ceil
 
 import numpy as np
@@ -31,7 +31,7 @@ NOISE = 0.25
 OUTCOME_WEIGHT = 0.75
 # Set temperature to 0 after this many moves per game turn left
 EXPLORE = 3
-# share of the run averaged at the end
+# share of games averaged at the end
 AVERAGED = 0.1
 # one self-play worker per core
 WORKERS = os.cpu_count()
@@ -73,11 +73,6 @@ class Progress:
     stage: int = 0
     stage_games: int = 0
     credit: int = 0
-
-    def share(self):
-        stage = self.curriculum[self.stage]
-        played = [*self.curriculum[:self.stage], replace(stage, games=self.stage_games)]
-        return simturns(played) / simturns(self.curriculum)
 
 
 def collect(conns, model, progress, stage, games):
@@ -140,7 +135,7 @@ def phase(conns, model, optimizer, progress):
         progress.credit -= steps * BATCH
         started = time.perf_counter()
         replay = list(progress.buffer)
-        averaging = progress.share() > 1 - AVERAGED
+        averaging = progress.games > (1 - AVERAGED) * sum(stage.games for stage in progress.curriculum)
         losses = []
         for _ in range(steps):
             losses.append(train_step(model, optimizer, random.sample(replay, BATCH)))
