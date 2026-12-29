@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Tiger's Day – The Anglo-Mysore Wars</title>
-    <link rel="stylesheet" href="style.css?v=20261214-5">
+    <link rel="stylesheet" href="style.css?v=20261228-1">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
 </head>
 
@@ -54,10 +54,10 @@
         <hr>
         <label class="check"><input type="checkbox" id="eval-toggle-checkbox" checked onchange="handleEvalToggle(this.checked)">Show who is ahead</label>
         <small>Hints from the bot on suggested moves.</small>
-        <label>Bot thinking time <span id="mcts-sims-label">400 sims</span>
-            <input type="range" id="mcts-sims-slider" min="0" max="100" value="0" step="1" oninput="handleSimsSliderInput(this.value)">
+        <label>Bot strength <span id="bot-elo-label"></span>
+            <input type="range" id="bot-elo-slider" min="800" max="2000" value="1875" step="25" oninput="handleBotEloInput(this)">
         </label>
-        <small>More simulations play stronger but slower.</small>
+        <small id="bot-details"></small>
     </div>
     <hr>
     <label class="check"><input type="checkbox" id="debug-toggle-checkbox" onchange="handleDebugToggle(this.checked)">Show move log</label>
@@ -151,7 +151,7 @@
                 <div class="learn-rules">
                     <p class="learn-lead">Meet AlphaTiger, our bot. It combines a trained neural network with a search through possible moves to decide what to play, right in your browser.</p>
                     <p id="learn-model-info" class="learn-note"></p>
-                    <p class="learn-note">Elo is an estimate relative to other AlphaTiger versions, with v8 set to 1,000. Playing strength also depends on thinking time.</p>
+                    <p class="learn-note">Elo is an estimate relative to other AlphaTiger versions, with v13 set to 1,400. The strength slider plays older versions and changes how long the bot searches.</p>
                 </div>
                 <div id="learn-play-options" class="settings"></div>
             </div>
@@ -282,7 +282,7 @@
 <script src="game/multiplayer.js?v=20261227-1"></script>
 
 <script src="model-info.js"></script>
-<script src="script.js?v=20261227-1"></script>
+<script src="script.js?v=20261228-1"></script>
 
 </body>
 </html>

@@ -145,8 +145,8 @@ Training runs on CPU: self-play in worker processes, then training steps in the 
    ```bash
    python -m ai.onnx --input ai/models/pt/vN.pt --output ai/models/onnx/vN.onnx
    ```
-4. Deploy by copying it to `public/alphatiger.onnx` and committing
-5. Regenerate the tutorial's version, Elo, and release date, then commit `public/model-info.js`
+4. Deploy by copying it to `public/alphatiger.onnx`, and older versions for the strength slider to `public/opponents`, and committing
+5. Regenerate the versions, Elos, and release date, then commit `public/model-info.js`
    ```bash
    python3 ai/model_info.py
    ```

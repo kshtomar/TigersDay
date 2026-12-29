@@ -143,7 +143,19 @@ let settings = {
 };
 
 const multiplayerManager = new MultiplayerManager();
-let mctsSims = 400;
+
+// networks are rated at these sims
+const RATED_SIMS = 400;
+// hints stream, so they can search far longer than the bot
+const HINT_SIMS = 10000;
+// a round figure, networks measured 41 to 54; older ones untested below 400 sims
+const ELO_PER_DOUBLING = 50;
+// weakest first, the deployed network last
+const OPPONENTS = [
+  ...OLDER_VERSIONS.map(({ version, estimated_elo }) => ({ version, elo: estimated_elo, model: `./opponents/${version}.onnx` })),
+  { version: ALPHATIGER.version, elo: ALPHATIGER.estimated_elo, model: `./alphatiger.onnx?v=${ALPHATIGER.version}-${ALPHATIGER.released}` }
+];
+let bot;
 
 const UNITS = ['fresh', 'tired', 'fort'];
 
@@ -170,6 +182,13 @@ function generateGameData(state) {
 // MCTS in a Web Worker, which loads the model as it starts
 class SearchWorker {
   constructor(modelPath) {
+    this.load(modelPath);
+  }
+
+  load(modelPath) {
+    if (modelPath === this.modelPath) return;
+    this.modelPath = modelPath;
+    this.worker?.terminate();
     // the worker imports game/ at the page's version
     const version = new URL(document.querySelector('script[src*="state.js"]').src).searchParams.get('v');
     this.url = `game/search-worker.js?v=${version}&model=${encodeURIComponent(new URL(modelPath, location.href))}`;
@@ -208,9 +227,8 @@ class SearchWorker {
 }
 
 // eval and AI search concurrently, so each gets its own worker
-const modelPath = `./alphatiger.onnx?v=${ALPHATIGER.version}-${ALPHATIGER.released}`;
-const evalSearch = new SearchWorker(modelPath);
-const aiSearch = new SearchWorker(modelPath);
+const evalSearch = new SearchWorker(OPPONENTS.at(-1).model);
+const aiSearch = new SearchWorker(OPPONENTS.at(-1).model);
 
 const findMove = (type, desc) => currentMoves.find(m => m.type === type && m.desc === desc);
 const movesOf = type => currentMoves.filter(m => m.type === type);
@@ -469,30 +487,19 @@ function handleResignClick() {
   concede(side);
 }
 
-// The sims slider runs logarithmically from 400 to 1,000,000, snapping to round numbers
-const SIMS_MIN = Math.log10(400);
-const SIMS_MAX = Math.log10(1000000);
-
-function simsSliderToValue(sliderPos) {
-  const logVal = SIMS_MIN + (sliderPos / 100) * (SIMS_MAX - SIMS_MIN);
-  const raw = Math.round(Math.pow(10, logVal));
-  if (raw <= 500) return Math.round(raw / 50) * 50;
-  if (raw <= 5000) return Math.round(raw / 100) * 100;
-  if (raw <= 50000) return Math.round(raw / 1000) * 1000;
-  if (raw <= 500000) return Math.round(raw / 10000) * 10000;
-  return Math.round(raw / 100000) * 100000;
+// The network rated nearest the Elo, searching more or less to make up the difference
+function botAt(elo) {
+  // a tie goes to the weaker network, as more sims are better tested than fewer
+  const network = OPPONENTS.reduce((best, next) => Math.abs(next.elo - elo) < Math.abs(best.elo - elo) ? next : best);
+  const sims = Math.round(RATED_SIMS * 2 ** ((elo - network.elo) / ELO_PER_DOUBLING));
+  return { ...network, sims };
 }
 
-function formatSimsLabel(val) {
-  if (val >= 1000000) return (val / 1000000).toFixed(0) + 'M';
-  if (val >= 1000) return (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + 'K';
-  return val.toString();
-}
-
-function handleSimsSliderInput(sliderPos) {
-  mctsSims = simsSliderToValue(Number(sliderPos));
-  document.getElementById('mcts-sims-slider').style.setProperty('--fill', `${sliderPos}%`);
-  document.getElementById('mcts-sims-label').textContent = `${formatSimsLabel(mctsSims)} sims`;
+function handleBotEloInput(slider) {
+  bot = botAt(slider.valueAsNumber);
+  slider.style.setProperty('--fill', `${(slider.value - slider.min) / (slider.max - slider.min) * 100}%`);
+  document.getElementById('bot-elo-label').textContent = `About ${slider.valueAsNumber.toLocaleString('en-US')} Elo`;
+  document.getElementById('bot-details').textContent = `${bot.version} · ${bot.sims.toLocaleString('en-US')} sims a move`;
 }
 
 function handleEvalToggle(enabled) {
@@ -532,7 +539,7 @@ async function startProgressiveEval(stateStr) {
     engineLines = { state, lines };
     renderEngineLines();
   };
-  render(await evalSearch.search(currentGameState, mctsSims, stale, render));
+  render(await evalSearch.search(currentGameState, HINT_SIMS, stale, render));
 }
 
 function renderEngineLines() {
@@ -1199,7 +1206,8 @@ async function triggerAiMove() {
   if (tutorialOpen || warTimer !== null || lastWinner !== 0) return;
   const state = currentGameState;
   document.getElementById('impulse-track').classList.add('thinking');
-  const { bestMove } = await aiSearch.search(state, mctsSims, () => currentGameState !== state);
+  aiSearch.load(bot.model);
+  const { bestMove } = await aiSearch.search(state, bot.sims, () => currentGameState !== state);
   const next = Updater.getNextState(state, bestMove);
   showState(Updater.resolveLuck(next));
 }
@@ -1323,7 +1331,7 @@ function renderBattleMarker(uiState, layer = document.getElementById('battle-lay
 // Start game client on load, with the controls as the browser restored them
 document.addEventListener('DOMContentLoaded', () => {
   renderEdges();
-  handleSimsSliderInput(document.getElementById('mcts-sims-slider').value);
+  handleBotEloInput(document.getElementById('bot-elo-slider'));
   handleEvalToggle(document.getElementById('eval-toggle-checkbox').checked);
   handleDebugToggle(document.getElementById('debug-toggle-checkbox').checked);
   handleGameModeChange(document.getElementById('game-mode-select').value);
