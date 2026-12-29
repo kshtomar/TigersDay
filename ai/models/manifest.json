@@ -10,6 +10,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 32,
     "curriculum": [
       {"stage": "end", "games": 2000, "sims": 1000, "temperature_cutoff": null},
       {"stage": "late", "games": 2000, "sims": 1000, "temperature_cutoff": null},
@@ -35,6 +37,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 400, "temperature_cutoff": 3},
       {"stage": "late", "games": 5000, "sims": 400, "temperature_cutoff": 6},
@@ -60,6 +64,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 400, "temperature_cutoff": 3},
       {"stage": "late", "games": 5000, "sims": 400, "temperature_cutoff": 6},
@@ -85,6 +91,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 4,
     "curriculum": [
       {"stage": "full", "games": 1000, "sims": 4000, "temperature_cutoff": 18}
     ],
@@ -106,6 +114,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 7,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 400, "temperature_cutoff": 6},
       {"stage": "late", "games": 5000, "sims": 400, "temperature_cutoff": 9},
@@ -132,6 +142,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 800, "temperature_cutoff": 6},
       {"stage": "late", "games": 5000, "sims": 800, "temperature_cutoff": 9},
@@ -158,6 +170,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 512,
+    "train_ratio": 14,
     "curriculum": [
       {"stage": "full", "games": 20000, "sims": 40, "temperature_cutoff": 6}
     ],
@@ -180,6 +194,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 512,
+    "train_ratio": 12,
     "curriculum": [
       {"stage": "full", "games": 20000, "sims": 40, "temperature_cutoff": 6}
     ],
@@ -202,6 +218,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 800, "temperature_cutoff": 6},
       {"stage": "late", "games": 5000, "sims": 800, "temperature_cutoff": 9},
@@ -228,6 +246,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "full", "games": 4000, "sims": 4000, "temperature_cutoff": 21}
     ],
@@ -249,6 +269,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 5000, "sims": 800, "temperature_cutoff": 3},
       {"stage": "late", "games": 5000, "sims": 800, "temperature_cutoff": 6},
@@ -275,6 +297,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "full", "games": 4000, "sims": 4000, "temperature_cutoff": 15}
     ],
@@ -296,6 +320,8 @@
     "weight_decay": "L2",
     "lr": 2e-3,
     "lr_decay": true,
+    "batch_size": 512,
+    "train_ratio": 10,
     "curriculum": [
       {"stage": "full", "games": 20000, "sims": 40, "temperature_cutoff": 6}
     ],
@@ -318,6 +344,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 10000, "sims": 800, "temperature_cutoff": 3},
       {"stage": "late", "games": 10000, "sims": 800, "temperature_cutoff": 6},
@@ -344,6 +372,8 @@
     "weight_decay": "adamW",
     "lr": 2e-3,
     "lr_decay": true,
+    "batch_size": 512,
+    "train_ratio": 10,
     "curriculum": [
       {"stage": "full", "games": 32096, "sims": 400, "temperature_cutoff": 6}
     ],
@@ -366,6 +396,8 @@
     "weight_decay": "L2",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 20000, "sims": 400, "temperature_cutoff": 3},
       {"stage": "late", "games": 20000, "sims": 400, "temperature_cutoff": 6},
@@ -392,6 +424,8 @@
     "weight_decay": "adamW",
     "lr": 2e-3,
     "lr_decay": true,
+    "batch_size": 512,
+    "train_ratio": 10,
     "curriculum": [
       {"stage": "full", "games": 32096, "sims": 400, "temperature_cutoff": 6}
     ],
@@ -414,6 +448,8 @@
     "weight_decay": "adamW",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 160000, "sims": 50, "temperature_cutoff": 3},
       {"stage": "late", "games": 160000, "sims": 50, "temperature_cutoff": 6},
@@ -439,6 +475,8 @@
     "weight_decay": "adamW",
     "lr": 1e-3,
     "lr_decay": false,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "full", "games": 32000, "sims": 250, "temperature_cutoff": 15}
     ],
@@ -460,6 +498,8 @@
     "weight_decay": "adamW",
     "lr": 1e-3,
     "lr_decay": true,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 160000, "sims": 50, "temperature_cutoff": 3},
       {"stage": "late", "games": 160000, "sims": 50, "temperature_cutoff": 6},
@@ -485,6 +525,8 @@
     "weight_decay": "adamW",
     "lr": 1e-3,
     "lr_decay": true,
+    "batch_size": 256,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "end", "games": 80000, "sims": 100, "temperature_cutoff": 3},
       {"stage": "late", "games": 80000, "sims": 100, "temperature_cutoff": 6},
@@ -510,6 +552,8 @@
     "weight_decay": "adamW",
     "lr": 5e-3,
     "lr_decay": true,
+    "batch_size": 1024,
+    "train_ratio": 8,
     "curriculum": [
       {"stage": "full", "games": 112000, "sims": 100, "temperature_cutoff": 12}
     ],
