@@ -156,7 +156,7 @@
     "pcr": 0.25,
     "fast_sims": 0.1,
     "replay_buffer": 10000,
-    "hardware": "mac",
+    "hardware": "macair",
     "estimated_elo": 1250
   },
   "v14": {
@@ -180,7 +180,7 @@
     "fast_sims": null,
     "teachers": ["v13", "v14beta"],
     "replay_buffer": null,
-    "hardware": "mac",
+    "hardware": "macair",
     "estimated_elo": 1475
   },
   "v15": {
@@ -204,7 +204,7 @@
     "fast_sims": null,
     "teachers": ["v13", "v14beta"],
     "replay_buffer": null,
-    "hardware": "mac",
+    "hardware": "macair",
     "estimated_elo": 1500
   },
   "v16beta": {
@@ -562,7 +562,7 @@
     "fast_sims": null,
     "teachers": ["v23beta"],
     "replay_buffer": null,
-    "hardware": "mac",
+    "hardware": "macmini",
     "estimated_elo": 1875
   }
 }
