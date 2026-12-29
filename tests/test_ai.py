@@ -3,6 +3,7 @@ import random
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -12,6 +13,7 @@ from torch import nn
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
 from ai.batch import playable, pool, run
+from ai.distill import CUTOFF, NOISE, collect_dataset, load_dataset, stream_batches
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
@@ -112,6 +114,23 @@ class AITests(unittest.TestCase):
         vectors = torch.randn(3, GAME_VECTOR_LENGTH)
         values, _ = playable("batch mean", export(network))(vectors)
         torch.testing.assert_close(values, network(vectors)[0])
+
+    @patch("ai.distill.SHARD_GAMES", 2)
+    def test_distill_saves_played_games(self):
+        with tempfile.TemporaryDirectory() as folder, patch("ai.distill.CACHE_DIR", Path(folder)):
+            data = load_dataset(collect_dataset("v23beta", 4, 20, 5, 2))
+            rows = np.arange(len(np.load(data["values"])))
+            vectors, legal, _, policies = (torch.cat(part).numpy() for part in zip(*stream_batches(data, rows)))
+            game_ids = np.load(data["game_ids"])
+        teacher = AlphaTiger().eval()
+        teacher.load_state_dict(torch.load("ai/models/pt/v23beta.pt", weights_only=False)["model_state_dict"])
+        player = Player(teacher, 20, noise=NOISE)
+        for game in range(4):
+            _, _, positions = play(stage_full_game(), (player,), 5 + game, CUTOFF)
+            here = game_ids == game
+            np.testing.assert_array_equal(vectors[here], [position.vector for position in positions])
+            np.testing.assert_array_equal(legal[here], [position.legal for position in positions])
+            np.testing.assert_allclose(policies[here], [position.policy for position in positions])
 
 
 # a tiny run that still warms up, trains, crosses a stage and averages its weights
