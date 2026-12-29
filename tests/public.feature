@@ -8,8 +8,7 @@ Feature: Play Tiger's Day in the browser
     Scenario: Open the page
       When I open the page
       Then I see the setup dialog with the play options
-      And I see AlphaTiger's version, release date and estimated Elo
-      And the options are the bot as opponent, British as my side, hints on and 400 sims
+      And the options are the bot as opponent, British as my side, hints on and a bot of 1,875 Elo
 
     Scenario: Begin
       Given the setup dialog is open
@@ -72,17 +71,21 @@ Feature: Play Tiger's Day in the browser
       When I choose to play as Mysore
       Then a new game starts and the bot makes the first move
 
-    Scenario Outline: Set the bot's thinking time
-      When I drag the thinking time slider to <position>%
-      Then the label reads "<label>"
-      And the bot searches that many sims from its next move
+    Scenario Outline: Set the bot's strength
+      When I drag the strength slider to <elo>
+      Then the label reads "<elo> Elo" and "AlphaTiger <network> · <sims> sims a move"
+      And the bot plays with that network and sims from its next move
+      And hints still come from the deployed network at 10,000 sims
 
       Examples:
-        | position | label     |
-        | 0        | 400 sims  |
-        | 25       | 2.8K sims |
-        | 50       | 20K sims  |
-        | 100      | 1M sims   |
+        | elo   | network | sims  |
+        | 800   | v8      | 35    |
+        | 1,000 | v8      | 566   |
+        | 1,300 | v11     | 1,600 |
+        | 1,400 | v13     | 400   |
+        | 1,425 | v13     | 566   |
+        | 1,875 | v23     | 400   |
+        | 2,000 | v23     | 2,263 |
 
     Scenario: A new game stops the old search
       Given the bot is thinking
@@ -274,7 +277,7 @@ Feature: Play Tiger's Day in the browser
   Rule: Hints show what the bot thinks
 
     Background:
-      Given "Show who is ahead" is on
+      Given "Show hints from the bot" is on
 
     Scenario: Follow the evaluation
       When the position changes
@@ -307,7 +310,7 @@ Feature: Play Tiger's Day in the browser
       Then the filter is gone
 
     Scenario: Turn hints off
-      When I turn off "Show who is ahead"
+      When I turn off "Show hints from the bot"
       Then the bar, lines and forecast are hidden
 
   Rule: Friends play online with a room code

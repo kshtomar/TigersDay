@@ -4,3 +4,25 @@ const ALPHATIGER = {
   "released": "2026-12-28",
   "estimated_elo": 1875
 };
+const OLDER_VERSIONS = [
+  {
+    "version": "v8",
+    "estimated_elo": 975
+  },
+  {
+    "version": "v11",
+    "estimated_elo": 1200
+  },
+  {
+    "version": "v13",
+    "estimated_elo": 1400
+  },
+  {
+    "version": "v16",
+    "estimated_elo": 1550
+  },
+  {
+    "version": "v19",
+    "estimated_elo": 1700
+  }
+];

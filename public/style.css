@@ -230,7 +230,7 @@ body {
 #play-options > :first-child { margin-top: 0; }
 .settings :is(label, .field) > :is(select, input[type=range], .row) { flex-basis: 100%; margin-top: 0; }
 .settings label.check { justify-content: flex-start; font-size: inherit; letter-spacing: 0; text-transform: none; color: #fff; }
-#p2p-status-pill, #mcts-sims-label { color: #fff; text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+#p2p-status-pill, #bot-elo-label { color: #fff; text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
 #p2p-status-pill { text-transform: capitalize; }
 .settings :is(select, input[type=text]) {
     padding: 5px 8px;
@@ -261,7 +261,7 @@ body {
 }
 .settings input[type=checkbox]:checked { background: var(--parchment); border-color: var(--parchment); }
 .settings input[type=checkbox]:checked::before { content: '✓'; font-size: 12px; font-weight: 700; line-height: 1; color: var(--chrome-deep); }
-/* --fill is the slider position, set by handleSimsSliderInput */
+/* --fill is the slider position, set by handleBotEloInput */
 .settings input[type=range] {
     appearance: none;
     height: 6px;
@@ -305,6 +305,9 @@ body {
     box-shadow: 0 24px 100px #000;
 }
 
+/* setup is one short column, without a frame inside the frame */
+.learn-dialog:has(#learn-setup:not([hidden])) { width: min(440px, calc(100vw - 24px)); }
+.learn-dialog .settings { padding: 0; border: 0; }
 .learn-dialog[open] { display: flex; flex-direction: column; }
 .learn-dialog::backdrop { background: #000; }
 
