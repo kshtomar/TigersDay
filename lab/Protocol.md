@@ -13,7 +13,7 @@ Method - experiment is practical, can promote or tag
 
 Tags indicate human researcher priors on idea.
 Used to build intuition and judgment over time.
-From past data ([evidence](../IDEA_PRIOR_RESULTS.md)), these offer a reliable signal.
+From past data, these offer a reliable signal:
 (S) should work - 1/2 success, 1/3 nothing, 1/6 failure
 (M) might work - 1/3 success, 1/3 nothing, 1/3 failure
 (L) long shot - 1/6 success, 1/3 nothing, 1/2 failure
@@ -22,22 +22,23 @@ Optionally include hypothesis and Elo prediction.
 
 ## Scale
 
-Experimental scale is 5.6 million simturns at 50 sims per full search.
-Full scale promotion is 44.8 million simturns at 100 sims per full search. 
+Experiment at 45.2 million simturns at 100 sims per full search.
+Automatic scaling rules will handle buffer, curriculum etc.
 
-Additional seeds and full scale promotion belong to the same idea and tag.
+Noise falls as scale increases.
+
+Additional seeds belong to the same idea and tag.
 
 ## Control
 
-Experimental scale recipe on main.
-Add tested idea to that recipe.
+The recipe on main, 8 seeds.
+Add tested idea to that recipe, 4 seeds.
 
-Usually this will already have been run.
-If not available, run 2 seeds then average.
+Usually the control will already have been run.
 
 ## Evaluation
 
-Evaluate with 4 opponents at 250 game pairs per match.
+Evaluate with 4 opponents at 500 game pairs per match.
 Games with 400 simulations, temperature 1 for 6 moves, root noise off.
 
 Use opponents from versioned releases, the models in ai/models/manifest.
@@ -49,28 +50,22 @@ Opponents must be the same for control and experiment.
 
 How to know if a method is worth using?
 
-After the first run, compare Elo gain versus control.
-Thresholds for decision:
-+40 promote
-+10 drop
+After 4 seeds, compare Elo gain versus control:
+above +10 promote
+below +0 drop
+Otherwise run 4 more seeds, then average all 8 seeds:
+above +10 promote
+below +10 drop
 
-Otherwise do second run with new seed.
-Average threshold for decision:
-+25 promote
-Else drop the idea.
-
-If promoted, do run at full scale.
-Check gain versus latest versioned release.
-+0 drop
-Else consider as option for versioned release.
+If promoted, consider as option for versioned release.
 
 ## Noise
 
-A run's rating has three independent sources of noise ([evidence](../SEED_NOISE_RESULTS.md)):
+A run's rating has three independent sources of noise:
 
-- **Seed: SD 19 Elo** from different training RNG seed.
-- **Matchup: SD 13 Elo per opponent** from non transitivity against opponents.
-- **Evaluation: SD 11 Elo per 500-pair match** from binomial sampling in match games.
+- **Seed: SD 6 Elo** from different training RNG seed.
+- **Matchup: SD 7 Elo per opponent** from non transitivity against opponents.
+- **Evaluation: SD 10 Elo per 500-pair match** from binomial sampling in match games.
 
 Add variance for both runs, such as the control and experiment runs.
 Reported automatically by experiment.py
@@ -85,6 +80,8 @@ python -m lab.kaggle 3 < runs.txt
 Kaggle will pull from main and apply change.patch
 Try to keep one Kaggle queue at a time.
 Fix error on crash then run the same command again.
+
+Mac Mini execution environment is being set up.
 
 ## Recording
 
@@ -105,10 +102,7 @@ data/experiments/
 Write preregistration into README.md
 Commit with findings. Push only on human approval.
 
-## Limitations
-
-This protocol might not be suited for ideas linked to scale.
-Noise has been measured only for curriculum at experimental scale.
+Separate research repository is being set up.
 
 ## Autoresearch
 
