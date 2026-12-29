@@ -305,6 +305,9 @@ body {
     box-shadow: 0 24px 100px #000;
 }
 
+/* setup is one short column, without a frame inside the frame */
+.learn-dialog:has(#learn-setup:not([hidden])) { width: min(440px, calc(100vw - 24px)); }
+.learn-dialog .settings { padding: 0; border: 0; }
 .learn-dialog[open] { display: flex; flex-direction: column; }
 .learn-dialog::backdrop { background: #000; }
 

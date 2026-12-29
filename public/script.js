@@ -498,8 +498,8 @@ function botAt(elo) {
 function handleBotEloInput(slider) {
   bot = botAt(slider.valueAsNumber);
   slider.style.setProperty('--fill', `${(slider.value - slider.min) / (slider.max - slider.min) * 100}%`);
-  document.getElementById('bot-elo-label').textContent = `About ${slider.valueAsNumber.toLocaleString('en-US')} Elo`;
-  document.getElementById('bot-details').textContent = `${bot.version} · ${bot.sims.toLocaleString('en-US')} sims a move`;
+  document.getElementById('bot-elo-label').textContent = `${slider.valueAsNumber.toLocaleString('en-US')} Elo`;
+  document.getElementById('bot-details').textContent = `AlphaTiger ${bot.version} · ${bot.sims.toLocaleString('en-US')} sims a move`;
 }
 
 function handleEvalToggle(enabled) {
@@ -1103,8 +1103,6 @@ function playTutorialDemo(side, index) {
 }
 
 function initTutorial() {
-  const released = new Date(`${ALPHATIGER.released}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
-  document.getElementById('learn-model-info').textContent = `AlphaTiger ${ALPHATIGER.version} · Browser release: ${released} · Estimated Elo: ${ALPHATIGER.estimated_elo.toLocaleString('en-US')}`;
   for (const host of document.querySelectorAll('[data-demo]')) {
     const side = host.dataset.demo;
     const choices = side === 'battle' ? ['British win / Mysore lose', 'Mysore win / British lose'] : side === 'uses' ? ['Card text', 'Draw', 'Strength'] : side === 'move' ? ['Move an army', 'Start battle'] : DECKS[side].map(card => card.name);

@@ -8,8 +8,7 @@ Feature: Play Tiger's Day in the browser
     Scenario: Open the page
       When I open the page
       Then I see the setup dialog with the play options
-      And I see AlphaTiger's version, release date and estimated Elo
-      And the options are the bot as opponent, British as my side, hints on and a bot of about 1,875 Elo
+      And the options are the bot as opponent, British as my side, hints on and a bot of 1,875 Elo
 
     Scenario: Begin
       Given the setup dialog is open
@@ -74,7 +73,7 @@ Feature: Play Tiger's Day in the browser
 
     Scenario Outline: Set the bot's strength
       When I drag the strength slider to <elo>
-      Then the label reads "About <elo> Elo" and "<network> · <sims> sims a move"
+      Then the label reads "<elo> Elo" and "AlphaTiger <network> · <sims> sims a move"
       And the bot plays with that network and sims from its next move
       And hints still come from the deployed network at 10,000 sims
 
@@ -278,7 +277,7 @@ Feature: Play Tiger's Day in the browser
   Rule: Hints show what the bot thinks
 
     Background:
-      Given "Show who is ahead" is on
+      Given "Show hints from the bot" is on
 
     Scenario: Follow the evaluation
       When the position changes
@@ -311,7 +310,7 @@ Feature: Play Tiger's Day in the browser
       Then the filter is gone
 
     Scenario: Turn hints off
-      When I turn off "Show who is ahead"
+      When I turn off "Show hints from the bot"
       Then the bar, lines and forecast are hidden
 
   Rule: Friends play online with a room code
