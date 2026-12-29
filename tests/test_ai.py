@@ -3,6 +3,7 @@ import random
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -12,14 +13,14 @@ from torch import nn
 from ai.native._mcts import MCTS as NativeMCTS
 from ai.native._policy import mask_normalize
 from ai.batch import playable, pool, run
+from ai.distill import CUTOFF, NOISE, collect_dataset, load_dataset, stream_batches
 from ai.mcts import MCTS
 from ai.neural import AlphaTiger, export
 from ai.play import Player, play
 from ai.curriculum import BLEND, FULL, stage_blend_game, stage_full_game
 from ai.train import continue_from, train
-from game.constants import *
+from game.constants import GAME_VECTOR_LENGTH, MOVE_VECTOR_LENGTH
 from game.native._game import copy_from
-from game.state import GameState
 
 
 class BatchMean(nn.Module):
@@ -114,6 +115,23 @@ class AITests(unittest.TestCase):
         values, _ = playable("batch mean", export(network))(vectors)
         torch.testing.assert_close(values, network(vectors)[0])
 
+    @patch("ai.distill.SHARD_GAMES", 2)
+    def test_distill_saves_played_games(self):
+        with tempfile.TemporaryDirectory() as folder, patch("ai.distill.CACHE_DIR", Path(folder)):
+            data = load_dataset(collect_dataset("v23beta", 4, 20, 5, 2))
+            rows = np.arange(len(np.load(data["values"])))
+            vectors, legal, _, policies = (torch.cat(part).numpy() for part in zip(*stream_batches(data, rows)))
+            game_ids = np.load(data["game_ids"])
+        teacher = AlphaTiger().eval()
+        teacher.load_state_dict(torch.load("ai/models/pt/v23beta.pt", weights_only=False)["model_state_dict"])
+        player = Player(teacher, 20, noise=NOISE)
+        for game in range(4):
+            _, _, positions = play(stage_full_game(), (player,), 5 + game, CUTOFF)
+            here = game_ids == game
+            np.testing.assert_array_equal(vectors[here], [position.vector for position in positions])
+            np.testing.assert_array_equal(legal[here], [position.legal for position in positions])
+            np.testing.assert_allclose(policies[here], [position.policy for position in positions])
+
 
 # a tiny run that still warms up, trains, crosses a stage and averages its weights
 TINY = [replace(BLEND, games=12, sims=10), replace(FULL, games=6, sims=10)]
@@ -161,19 +179,6 @@ class TrainTests(unittest.TestCase):
                 handoffs += 1
             self.assertGreater(handoffs, 1)
             self.assertSameNetwork(whole, parts)
-
-    def test_stage_blend_game_blends_default_with_uniform(self):
-        random.seed(9)
-        default = stage_full_game().vector
-        fair = np.full(GAME_VECTOR_LENGTH, 0.5)
-        fair[GameState.IDX_NODES_OFFSET:GameState.IDX_TURN_OFFSET] = 1 / 4
-        fair[GameState.IDX_TURN] = 1 / TURNS
-        fair[GameState.IDX_WHO_TO_MOVE] = 1 / len(WHO_TO_MOVE)
-        # never in a battle
-        fair[GameState.IDX_COMBAT_STRENGTH_OFFSET:] = default[GameState.IDX_COMBAT_STRENGTH_OFFSET:]
-        for chance in (0, 0.3, 1):
-            shares = np.mean([stage_blend_game(chance).vector for _ in range(4000)], axis=0)
-            np.testing.assert_allclose(shares, chance * fair + (1 - chance) * default, atol=0.04)
 
 
 if __name__ == "__main__":

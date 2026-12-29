@@ -122,6 +122,6 @@ def queue(jobs, hours):
 
 
 # python -m lab.kaggle 11 < runs.txt, if no run should take over 11 hours, one run per line:
-# wide-value/44p8m wide-value 520100 "scaled(44.8e6, 100)" v20 v21 v21beta v22beta
+# wide-value/45p2m wide-value 520100 CURRICULUM v20 v21 v21beta v22beta
 if __name__ == "__main__":
     queue([prepare(*shlex.split(line)) for line in sys.stdin], float(sys.argv[1]))
