@@ -578,10 +578,10 @@
     "lr_decay": false,
     "batch_size": 256,
     "train_ratio": 8,
-    "weights_averaged": 0.1,
+    "weight_average": 0.1,
     "curriculum": [
       {"stage": "blend", "games": 40000, "sims": 100, "temperature_cutoff_per_turn": 3},
-      {"stage": "full", "games": 250000, "sims": 100, "temperature_cutoff_per_turn": 3}
+      {"stage": "full", "games": 250000, "sims": 100, "temperature_cutoff": 12}
     ],
     "simturns": 45200000,
     "pcr": 0.25,
