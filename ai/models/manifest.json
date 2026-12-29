@@ -586,7 +586,7 @@
     "simturns": 45200000,
     "pcr": 0.25,
     "fast_sims": 0.2,
-    "replay_buffer": 400000,
+    "replay_buffer": "max(100_000, 400_000 * (positions / 4.2e6) ** 0.7)",
     "hardware": "macmini",
     "estimated_elo": 1825
   }
