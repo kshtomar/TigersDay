@@ -14,7 +14,7 @@ from lab.rating import rate
 
 # set by lab/Protocol.md
 SIMULATIONS = 400
-PAIRS = 250
+PAIRS = 500
 # Elo SD at 45M simturns, from 286 runs
 SEED_NOISE = 6
 MATCHUP_NOISE = 7
