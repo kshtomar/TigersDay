@@ -68,6 +68,17 @@ How is feedback received?
 /ai - medium risk, read every line
 /game - high risk, write by hand
 
+## Git
+
+Main repo is public
+No commit description
+> type(scope): subject
+PR description without research
+Research in lab/private repo
+
+Unpublished ideas get "proposed by..."
+Human approval required to mention in main repo
+
 ## Execution
 
 Quick jobs locally
