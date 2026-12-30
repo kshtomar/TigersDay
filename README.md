@@ -114,7 +114,6 @@ game/      Implementation of Tiger's Day
 public/    Web port of game and AI
 
 lab/       Research logs and findings
-papers/    External literature
 data/      Reusable datasets
 
 server.py  Local endpoint
