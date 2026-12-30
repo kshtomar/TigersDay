@@ -50,4 +50,4 @@ venv
 /replay_log.txt
 *.ses
 
-/papers/notes/**
+/data/research
