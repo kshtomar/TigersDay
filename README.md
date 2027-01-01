@@ -78,7 +78,7 @@ At the end of turn 4, Mysore win
 
 ## AI
 
-- MLP with policy and value heads, guided by MCTS
+- Residual MLP with policy and value heads, guided by MCTS
 - Trained by self-play, starting from end-game positions
 - Policy covers 959 actions
 

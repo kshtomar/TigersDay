@@ -40,11 +40,22 @@ class ONNXAlphaTiger:
 Module = nn.Module if nn else object
 
 
+class Block(Module):
+    def __init__(self, width, out):
+        super().__init__()
+        self.up = nn.Linear(width, 2 * width)
+        self.down = nn.Linear(2 * width, out)
+
+    def forward(self, x):
+        # no learned scale
+        x = nn.functional.rms_norm(x, x.shape[-1:], eps=1e-5)
+        return self.down(nn.functional.silu(self.up(x)))
+
+
 class AlphaTiger(Module):
-    def __init__(self, input_size=GAME_VECTOR_LENGTH, hidden_size=256, use_factorization=True, policy_out_size=None, activation='silu'):
+    def __init__(self, input_size=GAME_VECTOR_LENGTH, width=128, blocks=3, use_factorization=True, policy_out_size=None):
         super().__init__()
         self.use_factorization = use_factorization
-        self.set_activation(activation)
 
         if self.use_factorization:
             target_indices = []
@@ -77,34 +88,22 @@ class AlphaTiger(Module):
         else:
             final_policy_size = policy_out_size if policy_out_size else MOVE_VECTOR_LENGTH
 
-        self.fc1 = nn.Linear(input_size, hidden_size)
-        self.fc2 = nn.Linear(hidden_size, hidden_size)
-        self.fc3 = nn.Linear(hidden_size, hidden_size)
-
-        self.value_fc1 = nn.Linear(hidden_size, 64)
-        self.value_fc2 = nn.Linear(64, 1)
-
-        self.policy_fc1 = nn.Linear(hidden_size, hidden_size)
+        self.embed = nn.Linear(input_size, width)
+        self.blocks = nn.ModuleList(Block(width, width) for _ in range(blocks))
+        self.value = Block(width, 1)
         # return factorized output
-        self.policy_fc2 = nn.Linear(hidden_size, final_policy_size)
-
-    def set_activation(self, activation):
-        if activation not in ('relu', 'silu'):
-            raise ValueError(f"Unsupported activation: {activation!r}")
-        self.activation = nn.ReLU() if activation == 'relu' else nn.SiLU()
+        self.policy = Block(width, final_policy_size)
 
     def forward(self, x, value_logits=False):
-        x = self.activation(self.fc1(x))
-        x = self.activation(self.fc2(x))
-        x = self.activation(self.fc3(x))
+        x = self.embed(x)
+        for block in self.blocks:
+            x = x + block(x)
 
-        value = self.activation(self.value_fc1(x))
-        value = self.value_fc2(value)
+        value = self.value(x)
         # (tanh(z) + 1) / 2 = sigmoid(2z); train BCE before saturation.
         value = 2 * value if value_logits else torch.tanh(value)
 
-        policy = self.activation(self.policy_fc1(x))
-        raw_logits = self.policy_fc2(policy)
+        raw_logits = self.policy(x)
 
         if not self.use_factorization:
             return value, raw_logits
@@ -118,7 +117,7 @@ class AlphaTiger(Module):
 
     @torch.inference_mode()
     def predict(self, state):
-        device = self.fc1.weight.device
+        device = self.embed.weight.device
         x = torch.tensor(state.vector, dtype=torch.float32, device=device).unsqueeze(0)
         value, policy_logits = self.forward(x)
         return value.item(), policy_logits.squeeze(0).cpu().numpy()
