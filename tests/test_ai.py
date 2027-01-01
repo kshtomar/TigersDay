@@ -15,7 +15,7 @@ from ai.native._policy import mask_normalize
 from ai.batch import playable, pool, run
 from ai.distill import CUTOFF, NOISE, collect_dataset, load_dataset, stream_batches
 from ai.mcts import MCTS
-from ai.neural import AlphaTiger, export
+from ai.neural import AlphaTiger, ONNXAlphaTiger, export
 from ai.play import Player, play
 from ai.curriculum import BLEND, FULL, stage_blend_game, stage_full_game
 from ai.train import continue_from, train
@@ -122,9 +122,7 @@ class AITests(unittest.TestCase):
             rows = np.arange(len(np.load(data["values"])))
             vectors, legal, _, policies = (torch.cat(part).numpy() for part in zip(*stream_batches(data, rows)))
             game_ids = np.load(data["game_ids"])
-        teacher = AlphaTiger().eval()
-        teacher.load_state_dict(torch.load("ai/models/pt/v23beta.pt", weights_only=False)["model_state_dict"])
-        player = Player(teacher, 20, noise=NOISE)
+        player = Player(ONNXAlphaTiger("ai/models/onnx/v23beta.onnx"), 20, noise=NOISE)
         for game in range(4):
             _, _, positions = play(stage_full_game(), (player,), 5 + game, CUTOFF)
             here = game_ids == game
@@ -142,7 +140,7 @@ def weights(folder):
 
 
 # a small buffer, so old positions drop out
-@patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=16, buffer_size=lambda positions: 64)
+@patch.multiple("ai.train", BATCH=8, WARMUP=8, PHASE=32, buffer_size=lambda positions: 64)
 class TrainTests(unittest.TestCase):
     def assertSameNetwork(self, first, second):
         for name, tensor in weights(first).items():

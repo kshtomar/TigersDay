@@ -16,7 +16,7 @@ from ai.neural import AlphaTiger, adamw, export, save_checkpoint
 from ai.play import FAST, Player
 from game.constants import BRITISH_WIN, MYSORE_WIN, TURNS
 
-LR = 1e-3
+LR = 3e-4
 BATCH = 256
 # For each new position collected, how many replay samples to train on
 TRAIN_RATIO = 8
