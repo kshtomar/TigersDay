@@ -600,7 +600,7 @@
     "factorized": true,
     "residual": 128,
     "normalization": "RMS",
-    "parameters": 426800,
+    "parameters": 401840,
     "training": "distill",
     "policy_target": "visits",
     "value_target": "td",
