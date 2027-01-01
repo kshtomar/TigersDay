@@ -606,7 +606,7 @@
     "value_target": "td",
     "value_loss": "bce",
     "weight_decay": "adamW",
-    "lr": 5e-3,
+    "lr": 2.5e-3,
     "lr_decay": true,
     "batch_size": 1024,
     "train_ratio": 8,
