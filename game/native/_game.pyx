@@ -217,6 +217,12 @@ cpdef GameState copy_from(object state):
     return new_state
 
 
+cpdef list list_legal_moves(GameState state):
+    cdef long moves[MOVE_VECTOR_LENGTH]
+    cdef long count = c_list_legal_moves(&state.s, moves)
+    return [moves[i] for i in range(count)]
+
+
 cpdef get_legal_moves(GameState state):
     cdef cnp.npy_intp length = MOVE_VECTOR_LENGTH
     cdef cnp.ndarray mask = cnp.PyArray_EMPTY(1, &length, cnp.NPY_BOOL, 0)

@@ -5,7 +5,7 @@ cdef extern from "game.h":
 
     ctypedef struct State:
         bool vector[GAME_VECTOR_LENGTH]
-        long attacker, defender, card_strength, to_move, turn, bluck, mluck
+        int attacker, defender, card_strength, to_move, turn, bluck, mluck
 
     void init_state(State *state)
     void default_setup(State *state)
@@ -21,6 +21,7 @@ cdef extern from "game.h":
     void set_card_strength(State *state, long value)
     void turn_refresh(State *state)
 
+    long c_list_legal_moves "list_legal_moves"(const State *state, long *moves)
     void c_get_legal_moves "get_legal_moves"(const State *state, bool *mask)
     void c_get_next_state "get_next_state"(const State *state, long move, State *next_state)
     long c_get_state_winner "get_state_winner"(const State *state)
@@ -35,6 +36,7 @@ cdef class GameState:
 
 
 cpdef GameState copy_from(object state)
+cpdef list list_legal_moves(GameState state)
 cpdef get_legal_moves(GameState state)
 cpdef GameState get_next_state(GameState state, long move)
 cpdef long get_state_winner(GameState state)
