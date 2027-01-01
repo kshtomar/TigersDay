@@ -571,6 +571,8 @@
   "v25beta": {
     "activation": "silu",
     "factorized": true,
+    "residual": 128,
+    "normalization": "RMS",
     "parameters": 426800,
     "training": "curriculum",
     "policy_target": "visits",
