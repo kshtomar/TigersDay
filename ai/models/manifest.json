@@ -592,5 +592,29 @@
     "replay_buffer": "max(100_000, 400_000 * (positions / 4.2e6) ** 0.7)",
     "hardware": "macmini",
     "estimated_elo": 1850
+  },
+  "v25": {
+    "activation": "silu",
+    "factorized": true,
+    "parameters": 426800,
+    "training": "distill",
+    "policy_target": "visits",
+    "value_target": "td",
+    "value_loss": "bce",
+    "weight_decay": "adamW",
+    "lr": 2.5e-3,
+    "lr_decay": true,
+    "batch_size": 1024,
+    "train_ratio": 8,
+    "curriculum": [
+      {"stage": "full", "games": 112000, "sims": 100, "temperature_cutoff": 12}
+    ],
+    "simturns": 44800000,
+    "pcr": 1,
+    "fast_sims": null,
+    "teachers": ["v25beta"],
+    "replay_buffer": null,
+    "hardware": "macmini",
+    "estimated_elo": 1900
   }
 }
