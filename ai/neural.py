@@ -41,10 +41,10 @@ Module = nn.Module if nn else object
 
 
 class Block(Module):
-    def __init__(self, width, out):
+    def __init__(self, width, hidden, out):
         super().__init__()
-        self.up = nn.Linear(width, 2 * width)
-        self.down = nn.Linear(2 * width, out)
+        self.up = nn.Linear(width, hidden)
+        self.down = nn.Linear(hidden, out)
 
     def forward(self, x):
         # no learned scale
@@ -89,10 +89,10 @@ class AlphaTiger(Module):
             final_policy_size = policy_out_size if policy_out_size else MOVE_VECTOR_LENGTH
 
         self.embed = nn.Linear(input_size, width)
-        self.blocks = nn.ModuleList(Block(width, width) for _ in range(blocks))
-        self.value = Block(width, 1)
+        self.blocks = nn.ModuleList(Block(width, 2 * width, width) for _ in range(blocks))
+        self.value = Block(width, width // 2, 1)
         # return factorized output
-        self.policy = Block(width, final_policy_size)
+        self.policy = Block(width, 2 * width, final_policy_size)
 
     def forward(self, x, value_logits=False):
         x = self.embed(x)
