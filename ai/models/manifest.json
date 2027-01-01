@@ -573,7 +573,7 @@
     "factorized": true,
     "residual": 128,
     "normalization": "RMS",
-    "parameters": 401840,
+    "parameters": 426800,
     "training": "curriculum",
     "policy_target": "visits",
     "value_target": "blended",
