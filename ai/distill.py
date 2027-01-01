@@ -14,7 +14,7 @@ from ai.train import NOISE, WORKERS, compute_loss
 from game.constants import MOVE_VECTOR_LENGTH
 
 # for 45M simturns of games
-LR = 5e-3
+LR = 2.5e-3
 WARMUP = 300
 BATCH_SIZE = 1024
 EPOCHS = 8
